@@ -7,7 +7,6 @@ import {
   type Key,
   type ReactNode,
 } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Pause, Play } from 'lucide-react';
 import {
   Carousel,
   CarouselContent,
@@ -24,8 +23,6 @@ type Props<T> = {
   getKey: (item: T) => Key;
   renderItem: (item: T, active: boolean) => ReactNode;
   label: string;
-  previousLabel: string;
-  nextLabel: string;
   totalItems?: number;
   hasMore?: boolean;
   isLoadingMore?: boolean;
@@ -38,8 +35,6 @@ const ContentCarousel = <T,>({
   getKey,
   renderItem,
   label,
-  previousLabel,
-  nextLabel,
   totalItems = items.length,
   hasMore = false,
   isLoadingMore = false,
@@ -207,29 +202,7 @@ const ContentCarousel = <T,>({
         </Carousel>
       </div>
       {(canRotate || hasMore) && (
-        <div className="flex items-center justify-between gap-3">
-          {!autoplay.reducedMotion && canRotate ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="touch"
-              onClick={() => autoplay.setPaused(value => !value)}
-              aria-label={
-                autoplay.paused
-                  ? 'Start automatic rotation'
-                  : 'Pause automatic rotation'
-              }
-            >
-              {autoplay.paused ? (
-                <Play aria-hidden="true" className="size-4" />
-              ) : (
-                <Pause aria-hidden="true" className="size-4" />
-              )}
-              {autoplay.paused ? 'Play' : 'Pause'}
-            </Button>
-          ) : (
-            <span className="text-sm text-muted-foreground">{label}</span>
-          )}
+        <div className="flex items-center justify-center gap-3">
           <p
             aria-live={autoplay.rotating ? 'off' : 'polite'}
             aria-atomic="true"
@@ -240,40 +213,12 @@ const ContentCarousel = <T,>({
             </span>{' '}
             / {totalItems}
           </p>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="touch"
-              className="size-11 p-0"
-              aria-label={previousLabel}
-              disabled={!api || (hasMore && selected === 0)}
-              onClick={() => scroll('previous')}
-            >
-              <ChevronLeft aria-hidden="true" className="size-5" />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="touch"
-              className="size-11 p-0"
-              aria-label={nextLabel}
-              disabled={!api || (isLoadingMore && !api.canScrollNext())}
-              onClick={() => scroll('next')}
-            >
-              {isLoadingMore && !api?.canScrollNext() ? (
-                <Loader2 aria-hidden="true" className="size-5 animate-spin" />
-              ) : (
-                <ChevronRight aria-hidden="true" className="size-5" />
-              )}
-            </Button>
-          </div>
         </div>
       )}
       {onLoadMore && (
         <div className="mt-3 min-h-6 text-center text-sm text-muted-foreground">
           {hasMore && !isLoadingMore && !isLoadMoreError && (
-            <p>Use the arrows or swipe to explore all {totalItems} items.</p>
+            <p>Swipe to explore all {totalItems} items.</p>
           )}
           {isLoadingMore && <p role="status">Loading more…</p>}
           {isLoadMoreError && (

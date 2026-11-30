@@ -43,8 +43,6 @@ const HomeReviewsSection = () => (
       items={reviews}
       getKey={review => review.name}
       label="Customer reviews"
-      previousLabel="Previous review"
-      nextLabel="Next review"
       renderItem={(review, active) => (
         <article
           className={cn(

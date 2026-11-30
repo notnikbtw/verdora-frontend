@@ -95,8 +95,6 @@ const CategoryCarouselSection = ({
           getKey={category => category.categoryId}
           totalItems={totalCategories}
           label="Categories"
-          previousLabel="Previous category"
-          nextLabel="Next category"
           hasMore={hasMore}
           isLoadingMore={isLoadingMore}
           isLoadMoreError={isLoadMoreError}
