@@ -39,21 +39,23 @@ type Feature = z.infer<typeof responseSchema>['features'][number];
 let queue: Promise<unknown> = Promise.resolve();
 let lastRequestAt = 0;
 
-const wait = (milliseconds: number, signal: AbortSignal) =>
+const REQUEST_TIMEOUT_MS = 12_000;
+
+const wait = (milliseconds: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
-    if (signal.aborted) {
+    if (signal?.aborted) {
       reject(signal.reason);
       return;
     }
     const aborted = () => {
       clearTimeout(timer);
-      reject(signal.reason);
+      reject(signal?.reason);
     };
     const timer = setTimeout(() => {
-      signal.removeEventListener('abort', aborted);
+      signal?.removeEventListener('abort', aborted);
       resolve();
     }, milliseconds);
-    signal.addEventListener('abort', aborted, { once: true });
+    signal?.addEventListener('abort', aborted, { once: true });
   });
 
 // Share a one-request-per-second queue across city and street search.
@@ -62,30 +64,43 @@ const request = (
   params: URLSearchParams,
   signal?: AbortSignal
 ) => {
-  const requestSignal = AbortSignal.any([
-    ...(signal ? [signal] : []),
-    AbortSignal.timeout(12_000),
-  ]);
   const task = queue.then(async () => {
-    requestSignal.throwIfAborted();
-    await wait(Math.max(0, 1000 - (Date.now() - lastRequestAt)), requestSignal);
+    signal?.throwIfAborted();
+    await wait(Math.max(0, 1000 - (Date.now() - lastRequestAt)), signal);
     lastRequestAt = Date.now();
-    const response = await fetch(`${GEOCODING_URL}/${path}?${params}`, {
-      signal: requestSignal,
-      credentials: 'omit',
-    });
-    if (!response.ok)
-      throw new Error(
-        'Address search is temporarily unavailable. Please try again.'
-      );
-    const parsed = responseSchema.safeParse(await response.json());
-    if (!parsed.success)
-      throw new Error(
-        'Address search returned an unexpected response. Please try again.'
-      );
-    return parsed.data.features.filter(
-      feature => feature.properties.countrycode.toUpperCase() === 'UA'
+    // Combine the caller's signal with a timeout that starts only once the
+    // request leaves the queue. Avoids AbortSignal.any/timeout for older browsers.
+    const controller = new AbortController();
+    const forwardAbort = () => controller.abort(signal?.reason);
+    signal?.addEventListener('abort', forwardAbort, { once: true });
+    const timer = setTimeout(
+      () =>
+        controller.abort(
+          new DOMException('Address search timed out', 'TimeoutError')
+        ),
+      REQUEST_TIMEOUT_MS
     );
+    try {
+      const response = await fetch(`${GEOCODING_URL}/${path}?${params}`, {
+        signal: controller.signal,
+        credentials: 'omit',
+      });
+      if (!response.ok)
+        throw new Error(
+          'Address search is temporarily unavailable. Please try again.'
+        );
+      const parsed = responseSchema.safeParse(await response.json());
+      if (!parsed.success)
+        throw new Error(
+          'Address search returned an unexpected response. Please try again.'
+        );
+      return parsed.data.features.filter(
+        feature => feature.properties.countrycode.toUpperCase() === 'UA'
+      );
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', forwardAbort);
+    }
   });
   queue = task.catch(() => undefined);
   return task;
@@ -171,13 +186,7 @@ export const addressService = {
     for (const feature of features) {
       const p = feature.properties;
       const street = p.street || p.name;
-      if (
-        !street ||
-        (p.city &&
-          normalizeAddressText(p.city) !==
-            normalizeAddressText(settlement.name))
-      )
-        continue;
+      if (!street) continue;
       if (
         !settlement.bounds &&
         distanceKm(settlement.position, positionOf(feature)) > 25

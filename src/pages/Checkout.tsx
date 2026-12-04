@@ -51,6 +51,7 @@ const Checkout = () => {
     setValue,
     getValues,
     trigger,
+    clearErrors,
   } = useCheckoutForm();
 
   const deliveryMethod = watch('deliveryMethod');
@@ -316,11 +317,12 @@ const Checkout = () => {
                         apartment: formErrors.apartment?.message,
                       }}
                       onChangeField={(field, val) => {
-                        if (field === 'city') {
+                        if (field === 'city' && getValues('settlement')) {
                           setValue('settlement', null);
                           setValue('street', '');
                           setValue('building', '');
                           setValue('apartment', '');
+                          clearErrors(['street', 'building', 'apartment']);
                         }
                         setValue(field, val, { shouldValidate: true });
                       }}
@@ -328,13 +330,12 @@ const Checkout = () => {
                         setValue('city', selected.name);
                         setValue('settlement', selected);
                         setValue('street', '');
-                        setValue('building', '');
-                        setValue('apartment', '');
-                        void trigger();
+                        clearErrors('street');
+                        void trigger('city');
                       }}
                       onSelectStreet={selected => {
                         setValue('street', selected.street);
-                        void trigger();
+                        void trigger('street');
                       }}
                     />
                   )}

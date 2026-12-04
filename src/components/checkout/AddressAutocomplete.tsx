@@ -110,9 +110,9 @@ const AddressAutocomplete = <T extends Option>({
                     : active - 1
               );
           }
-          if (event.key === 'Enter' && showOptions) {
+          if (event.key === 'Enter' && showOptions && active >= 0) {
             event.preventDefault();
-            if (active >= 0) select(options[active]);
+            select(options[active]);
           }
         }}
       />

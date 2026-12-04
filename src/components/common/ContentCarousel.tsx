@@ -67,12 +67,6 @@ const ContentCarousel = <T,>({
     () => 0
   );
   const canRotate = snapCount > 1;
-  const autoplay = useCarouselAutoplay(
-    api,
-    rootRef,
-    canRotate && !isLoadingMore,
-    CAROUSEL_ROTATION_DELAY_MS
-  );
 
   const loadMoreNearEnd = useCallback(
     (index: number) => {
@@ -88,15 +82,51 @@ const ContentCarousel = <T,>({
     [items.length, hasMore, isLoadingMore, isLoadMoreError, onLoadMore]
   );
 
+  // At the last loaded slide, fetch the next page and continue there instead
+  // of wrapping back to the first slide.
+  const advance = (carousel: NonNullable<CarouselApi>) => {
+    if (carousel.canScrollNext()) {
+      carousel.scrollNext();
+    } else if (hasMore && !isLoadMoreError) {
+      pendingAdvance.current = {
+        count: items.length,
+        index: carousel.selectedScrollSnap() + 1,
+      };
+      if (!isLoadingMore) onLoadMore?.();
+    } else {
+      carousel.scrollTo(0);
+    }
+  };
+
+  const autoplay = useCarouselAutoplay(
+    api,
+    rootRef,
+    canRotate && !isLoadingMore,
+    CAROUSEL_ROTATION_DELAY_MS,
+    advance
+  );
+
   useEffect(() => {
     if (!api) return;
-    const loadAfterSwipe = () => {
+    let dragging = false;
+    const loadOnSelect = () => {
+      if (!dragging) loadMoreNearEnd(api.selectedScrollSnap());
+    };
+    const startDrag = () => {
+      dragging = true;
       pendingAdvance.current = null;
+    };
+    const endDrag = () => {
+      dragging = false;
       loadMoreNearEnd(api.selectedScrollSnap());
     };
-    api.on('pointerUp', loadAfterSwipe);
+    api.on('select', loadOnSelect);
+    api.on('pointerDown', startDrag);
+    api.on('pointerUp', endDrag);
     return () => {
-      api.off('pointerUp', loadAfterSwipe);
+      api.off('select', loadOnSelect);
+      api.off('pointerDown', startDrag);
+      api.off('pointerUp', endDrag);
     };
   }, [api, loadMoreNearEnd]);
 
@@ -104,7 +134,6 @@ const ContentCarousel = <T,>({
     if (!api) return;
     const advanceAfterLoad = () => {
       const pending = pendingAdvance.current;
-      // Embla must finish measuring the newly appended slides before scrolling.
       if (
         !pending ||
         items.length <= pending.count ||
@@ -142,7 +171,6 @@ const ContentCarousel = <T,>({
     } else {
       api.scrollTo(0, autoplay.reducedMotion);
     }
-    loadMoreNearEnd(api.selectedScrollSnap());
   };
 
   return (
@@ -168,7 +196,8 @@ const ContentCarousel = <T,>({
             }
           }}
           aria-label={label}
-          className="w-full min-w-0"
+          tabIndex={0}
+          className="w-full min-w-0 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <CarouselContent
             className={cn(

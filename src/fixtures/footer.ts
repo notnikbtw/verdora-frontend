@@ -6,7 +6,7 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     type: 'links',
     items: [
       { name: 'All Products', href: '/catalog' },
-      { name: 'My Orders', href: '/orders' },
+      { name: 'Discounts & Sales', href: '/catalog?discount=true' },
     ],
   },
   {
@@ -33,5 +33,5 @@ export const FOOTER_SECTIONS: FooterSection[] = [
 
 export const SHOP_LINKS = [
   { text: 'All Products', to: '/catalog' },
-  { text: 'My Orders', to: '/orders' },
+  { text: 'Discounts & Sales', to: '/catalog?discount=true' },
 ];

@@ -2,7 +2,7 @@ import { MapPin } from 'lucide-react';
 import TextField from '@components/common/forms/TextField';
 import { useState } from 'react';
 import AddressAutocomplete from './AddressAutocomplete';
-import { useAddressSearch } from '@hooks/useAddressSearch';
+import { useSettlementSearch, useStreetSearch } from '@hooks/useAddressSearch';
 import type { AddressSuggestion, Settlement } from '@/schemas/address.schema';
 
 type Props = {
@@ -38,23 +38,10 @@ const DeliveryAddressForm = ({
 }: Props) => {
   const [cityOpen, setCityOpen] = useState(false);
   const [streetOpen, setStreetOpen] = useState(false);
-  const citySearch = useAddressSearch(
-    'settlement',
-    city,
-    cityOpen && !settlement
-  );
-  const streetSearch = useAddressSearch(
-    'street',
-    street,
-    streetOpen,
-    settlement
-  );
-  const cities = (citySearch.data ?? []).filter(
-    (item): item is Settlement => 'countryCode' in item
-  );
-  const streets = (streetSearch.data ?? []).filter(
-    (item): item is AddressSuggestion => 'street' in item
-  );
+  const citySearch = useSettlementSearch(city, cityOpen && !settlement);
+  const streetSearch = useStreetSearch(street, streetOpen, settlement);
+  const cities = citySearch.data ?? [];
+  const streets = streetSearch.data ?? [];
   return (
     <div className="space-y-4 pt-2 border-t">
       <h4 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
