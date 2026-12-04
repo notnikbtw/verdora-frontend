@@ -7,6 +7,8 @@ type Page = {
   image?: string;
   imageAlt?: string;
   noindex?: boolean;
+  /** Open Graph object type; defaults to "website". */
+  type?: 'website' | 'product';
 };
 
 const home: Page = {
@@ -38,6 +40,7 @@ const privateTitles = new Map([
   ['/cart', 'Cart'],
   ['/checkout', 'Checkout'],
   ['/favorites', 'Favorites'],
+  ['/favourites', 'Favorites'],
   ['/profile', 'My profile'],
   ['/orders', 'My orders'],
   ['/order-result', 'Order confirmation'],
@@ -61,8 +64,17 @@ export const parseProductRouteId = (value?: string) => {
   return Number.isSafeInteger(id) ? id : null;
 };
 
+// URL.canParse is unavailable on Safari 16 / Chrome < 120, which the build targets.
+const tryParseUrl = (value: string) => {
+  try {
+    return new URL(value);
+  } catch {
+    return undefined;
+  }
+};
+
 const parseWebUrl = (value: string) => {
-  const url = URL.canParse(value) ? new URL(value) : undefined;
+  const url = tryParseUrl(value);
   return url &&
     (url.protocol === 'https:' || url.protocol === 'http:') &&
     !url.username &&
@@ -139,6 +151,7 @@ export const getProductSeo = (product: {
     description: truncateText(description, PRODUCT_DESCRIPTION_LIMIT),
     image: image?.protocol === 'https:' ? image.href : undefined,
     imageAlt: truncateText(name, PRODUCT_IMAGE_ALT_LIMIT),
+    type: 'product',
   };
 };
 
@@ -177,7 +190,7 @@ export const getSeoTags = (
   const alt = page.image ? (page.imageAlt ?? COVER_ALT) : COVER_ALT;
   tags.push({ tag: 'link', attrs: { rel: 'canonical', href: url } });
   meta('description', description);
-  meta('og:type', 'website');
+  meta('og:type', page.type ?? 'website');
   meta('og:site_name', 'Verdora');
   meta('og:title', page.title);
   meta('og:description', description);

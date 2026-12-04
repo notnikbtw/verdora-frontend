@@ -50,36 +50,57 @@ const isProduct = (value: unknown): value is Product => {
   );
 };
 
+const CATALOG_REQUEST_TIMEOUT_MS = 30_000;
+const CATALOG_PAGE_LIMIT = 100;
+
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : 'catalog unavailable';
+
+// Fetch the public catalog page by page in a stable order. Each request has its
+// own timeout (the backend may be cold-starting), and products from pages that
+// loaded before a failure are kept.
 const loadProducts = async (apiUrl: string) => {
   const products = new Map<number, Product>();
-  const signal = AbortSignal.timeout(25_000);
-  // Use a stable order across pages and bound the public catalog fetch.
-  for (let page = 0; page < 100; page++) {
-    const url = new URL(`${apiUrl.replace(/\/+$/, '')}/products`);
-    url.search = new URLSearchParams({
-      page: String(page),
-      size: '100',
-      sort: 'id,asc',
-    }).toString();
-    const response = await fetch(url, { signal });
-    if (!response.ok) throw new Error(`Catalog HTTP ${response.status}`);
-    const { data } = (await response.json()) as {
-      data?: { content?: unknown; totalPages?: number };
-    };
-    if (
-      !Array.isArray(data?.content) ||
-      typeof data.totalPages !== 'number' ||
-      !Number.isInteger(data.totalPages) ||
-      data.totalPages < 0
-    ) {
-      throw new Error('Unexpected catalog pagination');
+  const result = (warning?: string) => ({
+    products: [...products.values()],
+    warning,
+  });
+  for (let page = 0; page < CATALOG_PAGE_LIMIT; page++) {
+    try {
+      const url = new URL(`${apiUrl.replace(/\/+$/, '')}/products`);
+      url.search = new URLSearchParams({
+        page: String(page),
+        size: '100',
+        sort: 'id,asc',
+      }).toString();
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(CATALOG_REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`Catalog HTTP ${response.status}`);
+      const { data } = (await response.json()) as {
+        data?: { content?: unknown; totalPages?: number };
+      };
+      if (
+        !Array.isArray(data?.content) ||
+        typeof data.totalPages !== 'number' ||
+        !Number.isInteger(data.totalPages) ||
+        data.totalPages < 0
+      ) {
+        throw new Error('Unexpected catalog pagination');
+      }
+      for (const product of data.content) {
+        if (isProduct(product)) products.set(product.productId, product);
+      }
+      if (page + 1 >= data.totalPages) return result();
+    } catch (error) {
+      return result(
+        `catalog page ${page + 1} failed (${errorMessage(error)}); kept ${products.size} products from earlier pages`
+      );
     }
-    for (const product of data.content) {
-      if (isProduct(product)) products.set(product.productId, product);
-    }
-    if (page + 1 >= data.totalPages) return [...products.values()];
   }
-  throw new Error('Catalog exceeds the build page limit');
+  return result(
+    `catalog exceeds ${CATALOG_PAGE_LIMIT} pages; kept the first ${products.size} products`
+  );
 };
 
 export const seoPlugin = (siteUrl: string, productApiUrl?: string): Plugin => {
@@ -103,15 +124,11 @@ export const seoPlugin = (siteUrl: string, productApiUrl?: string): Plugin => {
         throw new Error('Missing SEO block in build HTML');
       const pages = new Map(Object.entries(PUBLIC_PAGES));
       if (productApiUrl) {
-        try {
-          for (const product of await loadProducts(productApiUrl)) {
-            pages.set(`/products/${product.productId}`, getProductSeo(product));
-          }
-        } catch (error) {
-          this.warn(
-            `Product previews skipped: ${error instanceof Error ? error.message : 'catalog unavailable'}`
-          );
+        const { products, warning } = await loadProducts(productApiUrl);
+        for (const product of products) {
+          pages.set(`/products/${product.productId}`, getProductSeo(product));
         }
+        if (warning) this.warn(`Product previews incomplete: ${warning}`);
       }
 
       const outputPages = new Map([
