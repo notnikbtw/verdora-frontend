@@ -22,7 +22,7 @@ export const useLogout = () => {
       if (userId !== undefined) clearCheckoutDraft(userId);
       clearOAuthReturnTo();
       queryClient.clear();
-      navigate('/login', { replace: true });
+      navigate('/', { replace: true });
     } catch (err) {
       // A failed server logout must not look like a successful sign-out.
       notifyFormError(err);

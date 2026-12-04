@@ -27,11 +27,17 @@ export const passwordSchema = z
       'There must be at least one special character (e.g. !, @, #, $, %)',
   });
 
-export const usernameSchema = z
+// A person's name in any script (e.g. "Ірина", "Anna-Marie O'Neil",
+// "Мар'яна"): letters with spaces, hyphens, apostrophes or dots in between.
+export const nameSchema = z
   .string()
+  .trim()
   .min(2, 'Min 2 characters')
   .max(40, 'Max 40 characters')
-  .regex(/^[a-zA-Z0-9_]+$/, 'Only letters, numbers and underscore');
+  .regex(
+    /^\p{L}[\p{L}\p{M}]*(?:[ '’ʼ.-]+[\p{L}\p{M}]+)*\.?$/u,
+    'Use letters, spaces, hyphens or apostrophes'
+  );
 
 export const phoneNumberSchema = z
   .string()
