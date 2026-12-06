@@ -408,28 +408,31 @@ const Checkout = () => {
                 Items ({items.length})
               </p>
               <div>
-                {items.map(item => (
-                  <div
-                    key={item.cartItemId}
-                    className="py-2 flex justify-between items-center text-sm"
-                  >
-                    <div className="min-w-0 flex-1 pr-3">
-                      <p className="font-medium text-gray-900 text-xs truncate">
-                        {item.productName}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        Qty: {item.quantity}
-                      </p>
+                {items.map(item => {
+                  const unitPrice =
+                    item.discountPrice && item.discountPrice < item.price
+                      ? item.discountPrice
+                      : item.price;
+                  return (
+                    <div
+                      key={item.cartItemId}
+                      className="py-2 flex justify-between items-center text-sm"
+                    >
+                      <div className="min-w-0 flex-1 pr-3">
+                        <p className="font-medium text-gray-900 text-xs truncate">
+                          {item.productName}
+                        </p>
+                        {/* Quantity × unit price; the line total is on the right. */}
+                        <p className="text-xs text-gray-500 tabular-nums">
+                          Qty: {item.quantity} × {formatCurrency(unitPrice)}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-semibold text-gray-900 text-xs tabular-nums">
+                        {formatCurrency(unitPrice * item.quantity)}
+                      </span>
                     </div>
-                    <span className="shrink-0 font-semibold text-gray-900 text-xs">
-                      {formatCurrency(
-                        (item.discountPrice && item.discountPrice < item.price
-                          ? item.discountPrice
-                          : item.price) * item.quantity
-                      )}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
             <Separator />
