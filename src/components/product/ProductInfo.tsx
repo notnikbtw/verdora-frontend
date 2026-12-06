@@ -1,9 +1,8 @@
 import { formatCurrency } from '@/utils/order.utils';
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Check, ShoppingBasket } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { useAppSelector } from '@api/hooks';
-import { useAddItemToCart } from '@api/cart/cart.hooks';
 import LoginPromptDialog, {
   type AuthPromptAction,
 } from '@components/common/dialog/LoginPromptDialog';
@@ -15,6 +14,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { Spinner } from '@components/ui/spinner';
 import MobileActionBar from '@components/common/MobileActionBar';
+import AddToCartButton from '@components/common/AddToCartButton';
+import { useAddToCartAction } from '@hooks/useAddToCartAction';
 
 export type ProductInfoProps = {
   product: Product;
@@ -48,31 +49,11 @@ export const ProductInfo = ({
   const [isLoginPromptOpen, setIsLoginPromptOpen] = useState(false);
   const [loginPromptAction, setLoginPromptAction] =
     useState<AuthPromptAction>('general');
-  // Drives the button's "Added to cart" label only; the notification is a toast.
-  const [justAdded, setJustAdded] = useState(false);
-
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const markJustAdded = useCallback(() => {
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    setJustAdded(true);
-    toastTimerRef.current = setTimeout(() => {
-      setJustAdded(false);
-      toastTimerRef.current = null;
-    }, 4500);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
-
-  const addItemMutation = useAddItemToCart();
+  const cartAction = useAddToCartAction(product.productId, {
+    quantity,
+    onAdd: onAddToCart,
+    feedbackMs: 4500,
+  });
 
   const hasDiscount = Boolean(
     product.discountPrice && product.discountPrice < product.price
@@ -90,27 +71,6 @@ export const ProductInfo = ({
     (newQty: number) => setQuantity(Math.max(1, newQty)),
     []
   );
-
-  const handleAddToCart = useCallback(() => {
-    if (addItemMutation.isPending) return;
-    if (onAddToCart) {
-      onAddToCart(product.productId, quantity);
-      markJustAdded();
-    } else {
-      addItemMutation.mutate(
-        {
-          productId: product.productId,
-          quantity,
-          product,
-        },
-        {
-          onSuccess: () => {
-            markJustAdded();
-          },
-        }
-      );
-    }
-  }, [onAddToCart, product, quantity, addItemMutation, markJustAdded]);
 
   const handleToggleFavorite = useCallback(() => {
     if (isFavoritePending) return;
@@ -225,29 +185,14 @@ export const ProductInfo = ({
             onChange={handleQuantityChange}
             min={1}
             size="default"
-            disabled={addItemMutation.isPending}
+            disabled={cartAction.isAdding}
           />
 
-          <Button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={addItemMutation.isPending}
-            className="h-12 flex-1 rounded-[16px] bg-[#3E8D35] hover:bg-[#34782c] disabled:opacity-70 text-white font-medium text-[15px] tracking-tight flex items-center justify-center gap-2.5 transition-all shadow-xs cursor-pointer active:scale-[0.98]"
-          >
-            {justAdded ? (
-              <>
-                <Check className="size-5 stroke-[2.5]" />
-                <span>Added to cart</span>
-              </>
-            ) : addItemMutation.isPending ? (
-              <span>Adding...</span>
-            ) : (
-              <>
-                <ShoppingBasket aria-hidden="true" className="size-5" />
-                <span>Add to cart</span>
-              </>
-            )}
-          </Button>
+          <AddToCartButton
+            action={cartAction}
+            variant="full"
+            className="h-12 flex-1 rounded-[16px] text-[15px]"
+          />
         </div>
 
         <Button
@@ -294,22 +239,14 @@ export const ProductInfo = ({
             onChange={handleQuantityChange}
             min={1}
             size="sm"
-            disabled={addItemMutation.isPending}
+            disabled={cartAction.isAdding}
           />
         </div>
-        <Button
-          type="button"
-          onClick={handleAddToCart}
-          disabled={addItemMutation.isPending}
-          aria-busy={addItemMutation.isPending}
-          className="min-h-11 w-full"
-        >
-          {addItemMutation.isPending
-            ? 'Adding...'
-            : justAdded
-              ? 'Added to cart'
-              : 'Add to cart'}
-        </Button>
+        <AddToCartButton
+          action={cartAction}
+          variant="full"
+          className="min-h-11 w-full rounded-lg text-sm"
+        />
       </MobileActionBar>
 
       <LoginPromptDialog
