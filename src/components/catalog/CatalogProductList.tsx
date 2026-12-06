@@ -15,6 +15,7 @@ type Props = {
   isFavoritePending?: (id: number) => boolean;
   onToggleFavorite?: (id: number) => void;
   onAddToCart?: (id: number) => void | Promise<unknown>;
+  isInCart?: (id: number) => boolean;
   onAuthRequired?: () => void;
   onResetAll?: () => void;
   searchQuery?: string;
@@ -33,6 +34,7 @@ const CatalogProductList = ({
   isFavoritePending,
   onToggleFavorite,
   onAddToCart,
+  isInCart,
   onAuthRequired,
   onResetAll,
   searchQuery,
@@ -131,6 +133,7 @@ const CatalogProductList = ({
           }
           onToggleFavorite={onToggleFavorite}
           onAddToCart={onAddToCart}
+          isInCart={isInCart?.(product.productId) ?? false}
           onAuthRequired={onAuthRequired}
           onProductClick={onProductClick}
         />
