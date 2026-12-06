@@ -19,6 +19,7 @@ type Props = {
   isFavoritePending?: boolean;
   onToggleFavorite?: (id: number) => void;
   onAddToCart?: (id: number) => void | Promise<unknown>;
+  isInCart?: boolean;
   onAuthRequired?: () => void;
   isAuthenticated?: boolean;
   onProductClick?: (productId: number) => void;
@@ -33,6 +34,7 @@ export const CatalogProductCard = ({
   isFavoritePending = false,
   onToggleFavorite,
   onAddToCart,
+  isInCart = false,
   onAuthRequired,
   isAuthenticated,
   onProductClick,
@@ -201,22 +203,27 @@ export const CatalogProductCard = ({
             onClick={handleAddToCart}
             disabled={isAdding || !onAddToCart}
             aria-busy={isAdding}
-            className={`size-9 rounded-full flex items-center justify-center cursor-pointer transition-all shadow-xs text-white ${
+            className={cn(
+              'size-9 rounded-full border flex items-center justify-center cursor-pointer transition-all shadow-xs disabled:cursor-wait',
               added
-                ? 'bg-emerald-600 scale-105'
-                : 'bg-[#3E8D35] hover:bg-[#34782c]'
-            }`}
-            aria-label="Add to cart"
+                ? 'border-transparent bg-emerald-600 text-white scale-105'
+                : isInCart
+                  ? 'border-transparent bg-[#3E8D35] text-white hover:bg-[#34782c]'
+                  : 'border-[#D9DEDB] bg-white text-[#0C0C0C] hover:border-zinc-400 hover:text-[#3E8D35]'
+            )}
+            aria-label={isInCart ? 'In cart, add one more' : 'Add to cart'}
             title={
               isAdding
                 ? 'Adding to cart...'
                 : added
                   ? 'Added to cart'
-                  : 'Add to cart'
+                  : isInCart
+                    ? 'In cart, add one more'
+                    : 'Add to cart'
             }
           >
             {isAdding ? (
-              <Spinner className="size-4" />
+              <Spinner className={cn('size-4', !isInCart && 'text-zinc-500')} />
             ) : added ? (
               <Check className="size-4 stroke-[2.5]" />
             ) : (

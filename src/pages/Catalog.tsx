@@ -19,6 +19,7 @@ import {
 } from '@api/category/category.hooks';
 import { useToggleFavorite } from '@hooks/useToggleFavorite';
 import { useAddProductToCart } from '@hooks/useAddProductToCart';
+import { useGetCart } from '@api/cart/cart.hooks';
 import { useCatalogScrollRestoration } from '@hooks/useCatalogScrollRestoration';
 import LoginPromptDialog from '@components/common/dialog/LoginPromptDialog';
 import { X } from 'lucide-react';
@@ -243,6 +244,11 @@ const Catalog = () => {
       : categories;
 
   const { addToCart } = useAddProductToCart();
+  const { data: cart } = useGetCart();
+  const cartProductIds = useMemo(
+    () => new Set(cart?.items.map(item => item.productId)),
+    [cart]
+  );
 
   const updateParam = (key: string, value: string | null) => {
     setSearchParams(prev => {
@@ -499,6 +505,7 @@ const Catalog = () => {
               categoryMap={categoryMap}
               viewMode={viewMode}
               onAddToCart={addToCart}
+              isInCart={id => cartProductIds.has(id)}
               onAuthRequired={() => setIsLoginPromptOpen(true)}
               onResetAll={handleResetAll}
               searchQuery={searchQuery}

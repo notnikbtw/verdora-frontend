@@ -176,7 +176,7 @@ export const ProductInfo = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-3 flex-wrap">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 sm:gap-3">
           <span
             className={cn(
               'text-2xl sm:text-[32px] font-heading font-semibold leading-tight tracking-tight rounded-[10px] px-3.5 py-0.5 shadow-xs',
@@ -189,7 +189,8 @@ export const ProductInfo = ({
           </span>
 
           {hasDiscount && originalPrice !== undefined && (
-            <>
+            // Keep the discount badge right after the crossed-out price.
+            <span className="flex items-center gap-2 whitespace-nowrap sm:gap-3">
               <span className="flex items-baseline gap-1.5 text-lg sm:text-xl font-medium tracking-tight text-[#0C0C0C]">
                 <span className="text-xs text-[#586455] font-normal">Was</span>
                 <span className="line-through decoration-2">
@@ -197,10 +198,14 @@ export const ProductInfo = ({
                 </span>
               </span>
 
-              <span className="text-sm font-semibold text-[#0C0C0C] border border-[#0C0C0C] rounded-[7px] px-2.5 py-0.5">
-                −{discountPercent}% · save {formatCurrency(savings)}
+              <span className="text-sm font-semibold text-[#0C0C0C] border border-[#0C0C0C] rounded-[7px] px-2 py-0.5 sm:px-2.5">
+                −{discountPercent}%
+                <span className="max-sm:sr-only">
+                  {' '}
+                  · save {formatCurrency(savings)}
+                </span>
               </span>
-            </>
+            </span>
           )}
         </div>
 
