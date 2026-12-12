@@ -48,7 +48,6 @@ export const useCarouselAutoplay = (
       setPaused(false);
     }, delay * RESUME_AFTER_DELAYS);
   }, [clearResumeTimer, delay]);
-  /** Pause for a user interaction, then resume once the user is idle. */
   const pause = useCallback(() => {
     setPaused(true);
     scheduleResume();
@@ -83,7 +82,6 @@ export const useCarouselAutoplay = (
 
   useEffect(() => {
     if (!api) return;
-    // Hold still while the finger is down; start the idle timer on release.
     const holdWhileDragging = () => {
       clearResumeTimer();
       setPaused(true);

@@ -181,8 +181,6 @@ const ContentCarousel = <T,>({
         }}
         onPointerLeave={() => autoplay.setHovered(false)}
         onFocusCapture={event => {
-          // Only keyboard focus pauses. A tap also focuses the tapped card,
-          // and on touch screens that focus stays until the next tap elsewhere.
           if (event.target.matches(':focus-visible')) autoplay.setFocused(true);
         }}
         onBlurCapture={event => {
