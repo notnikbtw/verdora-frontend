@@ -20,13 +20,16 @@ const useHomeProducts = (discount?: boolean) => {
 };
 
 export const HomeSalesSection = () => {
-  const { data, isLoading, categoryMap } = useHomeProducts(true);
+  const { data, isLoading, isError, refetch, categoryMap } =
+    useHomeProducts(true);
   return (
     <ProductGridSection
       title="Sales"
       viewAllLink="/catalog?discount=true"
       products={data?.content}
       isLoading={isLoading}
+      isError={isError}
+      onRetry={() => void refetch()}
       limit={8}
       categoryMap={categoryMap}
       emptyTitle="No sales products found"
@@ -36,13 +39,15 @@ export const HomeSalesSection = () => {
 };
 
 export const HomeCatalogSection = () => {
-  const { data, isLoading, categoryMap } = useHomeProducts();
+  const { data, isLoading, isError, refetch, categoryMap } = useHomeProducts();
   return (
     <ProductGridSection
       title="Find your perfect plant"
       viewAllLink="/catalog"
       products={data?.content}
       isLoading={isLoading}
+      isError={isError}
+      onRetry={() => void refetch()}
       limit={8}
       categoryMap={categoryMap}
     />

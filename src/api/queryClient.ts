@@ -1,11 +1,18 @@
-import { MutationCache, QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 import { isAxiosError } from 'axios';
-import { getApiErrorMessage } from '@/utils/error.utils';
+import { getApiErrorMessage, isNetworkError } from '@/utils/error.utils';
 
 // Every failed mutation (a user action) gets an error notification here.
 // Queries are not included: they already render their own error states.
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      if (query.state.data !== undefined || !isNetworkError(error)) return;
+      const message = getApiErrorMessage(error);
+      toast.error(message, { toastId: message });
+    },
+  }),
   mutationCache: new MutationCache({
     onError: (error, _variables, _context, mutation) => {
       const conflictMessage = mutation.meta?.conflictErrorMessage;

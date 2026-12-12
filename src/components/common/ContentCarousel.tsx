@@ -154,7 +154,7 @@ const ContentCarousel = <T,>({
   }, [api, items.length, autoplay.reducedMotion]);
 
   const scroll = (direction: 'previous' | 'next') => {
-    autoplay.setPaused(true);
+    autoplay.pause();
     pendingAdvance.current = null;
     if (!api) return;
     if (direction === 'previous') {
@@ -180,7 +180,11 @@ const ContentCarousel = <T,>({
           if (event.pointerType === 'mouse') autoplay.setHovered(true);
         }}
         onPointerLeave={() => autoplay.setHovered(false)}
-        onFocusCapture={() => autoplay.setFocused(true)}
+        onFocusCapture={event => {
+          // Only keyboard focus pauses. A tap also focuses the tapped card,
+          // and on touch screens that focus stays until the next tap elsewhere.
+          if (event.target.matches(':focus-visible')) autoplay.setFocused(true);
+        }}
         onBlurCapture={event => {
           if (!event.currentTarget.contains(event.relatedTarget))
             autoplay.setFocused(false);

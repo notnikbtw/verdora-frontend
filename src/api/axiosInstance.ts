@@ -3,8 +3,11 @@ import { store } from '@api/store';
 import { clearAuth } from '@api/auth/auth.slice';
 import { queryClient } from '@api/queryClient';
 
+const API_TIMEOUT_MS = 30_000;
+
 const instance = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
+  timeout: API_TIMEOUT_MS,
   withCredentials: true,
   paramsSerializer: {
     indexes: null,

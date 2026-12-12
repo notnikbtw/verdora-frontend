@@ -1,6 +1,7 @@
 import { ShoppingBasket } from 'lucide-react';
 import { useState } from 'react';
 import { EmptySection } from '@components/common/section/EmptySection';
+import ErrorSection from '@components/common/section/ErrorSection';
 import { Button } from '@components/ui/button';
 import { Link } from 'react-router-dom';
 import type { Product } from '@/types/product';
@@ -19,6 +20,8 @@ type ProductGridSectionProps = {
   viewAllText?: string;
   products?: Product[];
   isLoading?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   limit?: number;
   categoryMap?: Map<number, string>;
   emptyTitle?: string;
@@ -33,6 +36,8 @@ const ProductGridSection = ({
   viewAllText,
   products,
   isLoading,
+  isError = false,
+  onRetry,
   limit = 8,
   categoryMap,
   emptyTitle = 'No products found',
@@ -63,6 +68,14 @@ const ProductGridSection = ({
           count={4}
           className="contents"
         />
+      ) : isError && displayProducts.length === 0 ? (
+        <div className="col-span-full flex">
+          <ErrorSection
+            title="Products couldn't be loaded"
+            message="We couldn't reach the server. Check your connection and try again."
+            onRetry={onRetry}
+          />
+        </div>
       ) : displayProducts.length > 0 ? (
         displayProducts.map(item => (
           <CatalogProductCard
