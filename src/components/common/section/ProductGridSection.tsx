@@ -2,6 +2,7 @@ import { ShoppingBasket } from 'lucide-react';
 import { useState } from 'react';
 import { EmptySection } from '@components/common/section/EmptySection';
 import ErrorSection from '@components/common/section/ErrorSection';
+import { isNetworkError } from '@/utils/error.utils';
 import { Button } from '@components/ui/button';
 import { Link } from 'react-router-dom';
 import type { Product } from '@/types/product';
@@ -21,6 +22,8 @@ type ProductGridSectionProps = {
   products?: Product[];
   isLoading?: boolean;
   isError?: boolean;
+  isRetrying?: boolean;
+  error?: unknown;
   onRetry?: () => void;
   limit?: number;
   categoryMap?: Map<number, string>;
@@ -37,6 +40,8 @@ const ProductGridSection = ({
   products,
   isLoading,
   isError = false,
+  isRetrying = false,
+  error,
   onRetry,
   limit = 8,
   categoryMap,
@@ -62,7 +67,7 @@ const ProductGridSection = ({
       viewAllText={viewAllText}
       contentClassName={gridClassName}
     >
-      {isLoading ? (
+      {isLoading || isRetrying ? (
         <CatalogProductCardSkeleton
           viewMode="grid"
           count={4}
@@ -72,7 +77,11 @@ const ProductGridSection = ({
         <div className="col-span-full flex">
           <ErrorSection
             title="Products couldn't be loaded"
-            message="We couldn't reach the server. Check your connection and try again."
+            message={
+              isNetworkError(error)
+                ? "We couldn't reach the server. Check your connection and try again."
+                : 'Something went wrong on our side. Please try again in a moment.'
+            }
             onRetry={onRetry}
           />
         </div>

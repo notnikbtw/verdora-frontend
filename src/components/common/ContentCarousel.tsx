@@ -192,6 +192,7 @@ const ContentCarousel = <T,>({
           setApi={setApi}
           opts={{ align: 'center', loop: !hasMore, containScroll: 'keepSnaps' }}
           onKeyDownCapture={event => {
+            autoplay.setFocused(true);
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
               event.preventDefault();
               scroll(event.key === 'ArrowLeft' ? 'previous' : 'next');

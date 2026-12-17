@@ -7,6 +7,8 @@ export const NO_INTERNET_MESSAGE =
 export const SERVER_UNREACHABLE_MESSAGE =
   "Can't reach the server. Check your connection and try again in a moment.";
 
+export const INLINE_NETWORK_ERROR_META = { silentNetworkError: true } as const;
+
 export const isOffline = (): boolean =>
   typeof navigator !== 'undefined' && !navigator.onLine;
 

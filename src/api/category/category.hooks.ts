@@ -4,6 +4,7 @@ import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
+  type QueryMeta,
 } from '@tanstack/react-query';
 import { categoryService } from '@api/category/category.service';
 import type { AxiosError } from 'axios';
@@ -24,8 +25,9 @@ export const useGetCategories = (params: GetCategoriesPayload) =>
     queryFn: () => categoryService.getCategories(params),
   });
 
-export const usePaginatedCategories = () =>
+export const usePaginatedCategories = (meta?: QueryMeta) =>
   useInfiniteQuery({
+    meta,
     queryKey: ['categories', 'infinite', { size: 10, sort: 'id,asc' }],
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
