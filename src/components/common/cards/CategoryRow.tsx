@@ -32,7 +32,8 @@ const CategoryRow = ({ category, categoryMaxLength, onDeleted }: Props) => {
     watch: watchEdit,
     setValue: setEditValue,
     reset: resetEdit,
-  } = useAdminCategoryForm();
+    duplicateNameError: editDuplicateError,
+  } = useAdminCategoryForm(category.categoryId);
 
   const handleOpenEdit = () => {
     updateMutation.reset();
@@ -104,7 +105,8 @@ const CategoryRow = ({ category, categoryMaxLength, onDeleted }: Props) => {
         headerDescription="Update the category name and image."
         cancelText="Cancel"
         submitText="Save changes"
-        onSubmit={handleEditSubmit(data =>
+        onSubmit={handleEditSubmit(data => {
+          if (editDuplicateError) return;
           updateMutation.mutate(
             {
               categoryId: category.categoryId,
@@ -113,9 +115,13 @@ const CategoryRow = ({ category, categoryMaxLength, onDeleted }: Props) => {
               imageUrl: data.imageUrl || undefined,
             },
             { onSuccess: () => setIsEditOpen(false) }
-          )
-        )}
-        submitDisabled={!isEditValid || updateMutation.isPending}
+          );
+        })}
+        submitDisabled={
+          !isEditValid ||
+          Boolean(editDuplicateError) ||
+          updateMutation.isPending
+        }
         autoCloseOnSubmit={false}
         loading={updateMutation.isPending}
       >
@@ -129,7 +135,7 @@ const CategoryRow = ({ category, categoryMaxLength, onDeleted }: Props) => {
             onChange={value =>
               setEditValue('category', value, { shouldValidate: true })
             }
-            error={editFormErrors.category?.message}
+            error={editFormErrors.category?.message ?? editDuplicateError}
           />
           <TextField
             type="text"
