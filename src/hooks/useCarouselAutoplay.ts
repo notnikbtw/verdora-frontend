@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type RefObject,
@@ -20,8 +21,13 @@ export const useCarouselAutoplay = (
   api: CarouselApi,
   rootRef: RefObject<HTMLElement | null>,
   enabled: boolean,
-  delay: number
+  delay: number,
+  advance?: (api: NonNullable<CarouselApi>) => void
 ) => {
+  const advanceRef = useRef(advance);
+  useEffect(() => {
+    advanceRef.current = advance;
+  }, [advance]);
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -70,7 +76,8 @@ export const useCarouselAutoplay = (
   useEffect(() => {
     if (!api || !rotating) return;
     const timer = window.setInterval(() => {
-      if (api.canScrollNext()) api.scrollNext();
+      if (advanceRef.current) advanceRef.current(api);
+      else if (api.canScrollNext()) api.scrollNext();
       else api.scrollTo(0);
     }, delay);
     return () => window.clearInterval(timer);

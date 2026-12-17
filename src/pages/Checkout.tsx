@@ -50,10 +50,14 @@ const Checkout = () => {
     watch,
     setValue,
     getValues,
+    trigger,
+    clearErrors,
   } = useCheckoutForm();
 
   const deliveryMethod = watch('deliveryMethod');
   const selectedPickup = watch('pickupLocationId') || PICKUP_LOCATIONS[0].id;
+  const city = watch('city');
+  const settlement = watch('settlement') ?? null;
   const street = watch('street');
   const building = watch('building');
   const apartment = watch('apartment');
@@ -63,11 +67,21 @@ const Checkout = () => {
       buildCheckoutPayload({
         deliveryMethod,
         pickupLocationId,
+        city,
+        settlement,
         street,
         building,
         apartment,
       }),
-    [deliveryMethod, pickupLocationId, street, building, apartment]
+    [
+      deliveryMethod,
+      pickupLocationId,
+      city,
+      settlement,
+      street,
+      building,
+      apartment,
+    ]
   );
   const checkoutSummary = useCheckoutSummary(checkoutPayload, cart);
   const quoteReady = Boolean(
@@ -291,17 +305,38 @@ const Checkout = () => {
 
                   {deliveryMethod === 'delivery' && (
                     <DeliveryAddressForm
+                      city={city || ''}
+                      settlement={settlement}
                       street={watch('street') || ''}
                       building={watch('building') || ''}
                       apartment={watch('apartment') || ''}
                       errors={{
+                        city: formErrors.city?.message,
                         street: formErrors.street?.message,
                         building: formErrors.building?.message,
                         apartment: formErrors.apartment?.message,
                       }}
-                      onChangeField={(field, val) =>
-                        setValue(field, val, { shouldValidate: true })
-                      }
+                      onChangeField={(field, val) => {
+                        if (field === 'city' && getValues('settlement')) {
+                          setValue('settlement', null);
+                          setValue('street', '');
+                          setValue('building', '');
+                          setValue('apartment', '');
+                          clearErrors(['street', 'building', 'apartment']);
+                        }
+                        setValue(field, val, { shouldValidate: true });
+                      }}
+                      onSelectSettlement={selected => {
+                        setValue('city', selected.name);
+                        setValue('settlement', selected);
+                        setValue('street', '');
+                        clearErrors('street');
+                        void trigger('city');
+                      }}
+                      onSelectStreet={selected => {
+                        setValue('street', selected.street);
+                        void trigger('street');
+                      }}
                     />
                   )}
 
@@ -373,28 +408,31 @@ const Checkout = () => {
                 Items ({items.length})
               </p>
               <div>
-                {items.map(item => (
-                  <div
-                    key={item.cartItemId}
-                    className="py-2 flex justify-between items-center text-sm"
-                  >
-                    <div className="min-w-0 flex-1 pr-3">
-                      <p className="font-medium text-gray-900 text-xs truncate">
-                        {item.productName}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        Qty: {item.quantity}
-                      </p>
+                {items.map(item => {
+                  const unitPrice =
+                    item.discountPrice && item.discountPrice < item.price
+                      ? item.discountPrice
+                      : item.price;
+                  return (
+                    <div
+                      key={item.cartItemId}
+                      className="py-2 flex justify-between items-center text-sm"
+                    >
+                      <div className="min-w-0 flex-1 pr-3">
+                        <p className="font-medium text-gray-900 text-xs truncate">
+                          {item.productName}
+                        </p>
+                        {/* Quantity × unit price; the line total is on the right. */}
+                        <p className="text-xs text-gray-500 tabular-nums">
+                          Qty: {item.quantity} × {formatCurrency(unitPrice)}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-semibold text-gray-900 text-xs tabular-nums">
+                        {formatCurrency(unitPrice * item.quantity)}
+                      </span>
                     </div>
-                    <span className="shrink-0 font-semibold text-gray-900 text-xs">
-                      {formatCurrency(
-                        (item.discountPrice && item.discountPrice < item.price
-                          ? item.discountPrice
-                          : item.price) * item.quantity
-                      )}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
             <Separator />

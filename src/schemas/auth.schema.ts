@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  usernameSchema,
+  nameSchema,
   emailSchema,
   passwordSchema,
   phoneNumberSchema,
@@ -28,7 +28,7 @@ export const resetPasswordSchema = z
 
 export const registerSchema = z
   .object({
-    username: usernameSchema,
+    username: nameSchema,
     phoneNumber: phoneNumberSchema,
     email: emailSchema,
     password: passwordSchema,

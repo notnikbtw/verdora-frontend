@@ -1,13 +1,14 @@
 import { formatCurrency } from '@/utils/order.utils';
-import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, Check, ShoppingBasket } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import ImageWithPlaceholder from '@components/common/ImageWithPlaceholder';
 import { useAppSelector } from '@api/hooks';
 import { cn } from '@/lib/utils';
 import type { ViewMode } from './CatalogToolbar';
 import type { Product } from '@/types/product';
 import { Spinner } from '@components/ui/spinner';
+import AddToCartButton from '@components/common/AddToCartButton';
+import { useAddToCartAction } from '@hooks/useAddToCartAction';
 
 export type CatalogProduct = Product;
 
@@ -43,20 +44,10 @@ export const CatalogProductCard = ({
   const isLoggedIn =
     isAuthenticated !== undefined ? isAuthenticated : Boolean(user);
 
-  const [added, setAdded] = useState(false);
-  const [isAdding, setIsAdding] = useState(false);
-  const addingRef = useRef(false);
   const isGrid = viewMode === 'grid';
-
-  const addTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (addTimerRef.current) {
-        clearTimeout(addTimerRef.current);
-      }
-    };
-  }, []);
+  const cartAction = useAddToCartAction(product.productId, {
+    onAdd: onAddToCart ? id => onAddToCart(id) : undefined,
+  });
 
   const hasDiscount = Boolean(
     product.discountPrice && product.discountPrice < product.price
@@ -102,28 +93,6 @@ export const CatalogProductCard = ({
     }
     if (isFavoritePending) return;
     onToggleFavorite?.(productId);
-  };
-
-  const handleAddToCart = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!onAddToCart || addingRef.current) return;
-    addingRef.current = true;
-    setIsAdding(true);
-    setAdded(false);
-    if (addTimerRef.current) clearTimeout(addTimerRef.current);
-    try {
-      await onAddToCart(productId);
-      setAdded(true);
-      addTimerRef.current = setTimeout(() => {
-        setAdded(false);
-        addTimerRef.current = null;
-      }, 1500);
-    } catch {
-      // MutationCache.onError displays the error toast.
-    } finally {
-      addingRef.current = false;
-      setIsAdding(false);
-    }
   };
 
   return (
@@ -196,33 +165,7 @@ export const CatalogProductCard = ({
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={isAdding || !onAddToCart}
-            aria-busy={isAdding}
-            className={`size-9 rounded-full flex items-center justify-center cursor-pointer transition-all shadow-xs text-white ${
-              added
-                ? 'bg-emerald-600 scale-105'
-                : 'bg-[#3E8D35] hover:bg-[#34782c]'
-            }`}
-            aria-label="Add to cart"
-            title={
-              isAdding
-                ? 'Adding to cart...'
-                : added
-                  ? 'Added to cart'
-                  : 'Add to cart'
-            }
-          >
-            {isAdding ? (
-              <Spinner className="size-4" />
-            ) : added ? (
-              <Check className="size-4 stroke-[2.5]" />
-            ) : (
-              <ShoppingBasket aria-hidden="true" className="size-4.5" />
-            )}
-          </button>
+          <AddToCartButton action={cartAction} />
         </div>
       </div>
 
