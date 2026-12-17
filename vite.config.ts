@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 import { seoPlugin } from './scripts/seo-build.ts';
-import { DEFAULT_SITE_URL, resolveSiteUrl } from './src/config/seo.config.ts';
+import { getDefaultSiteUrl, resolveSiteUrl } from './src/config/seo.config.ts';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), [
@@ -14,16 +14,29 @@ export default defineConfig(({ mode }) => {
   const productionBase =
     process.env.VITE_BASE_PATH ||
     (repoName ? `/${repoName}/` : '/verdora-frontend/');
+  const siteUrl = resolveSiteUrl(
+    process.env.VITE_SITE_URL ||
+      env.VITE_SITE_URL ||
+      getDefaultSiteUrl(process.env.GITHUB_REPOSITORY)
+  );
+
+  if (mode === 'production' && new URL(siteUrl).pathname !== productionBase) {
+    throw new Error(
+      `VITE_SITE_URL (${siteUrl}) must end with the base path ${productionBase}. ` +
+        'Set VITE_SITE_URL when building with VITE_BASE_PATH or a custom domain.'
+    );
+  }
 
   return {
     base: mode === 'production' ? productionBase : '/',
+    define: {
+      'import.meta.env.VITE_SITE_URL': JSON.stringify(siteUrl),
+    },
     plugins: [
       react(),
       tailwindcss(),
       seoPlugin(
-        resolveSiteUrl(
-          process.env.VITE_SITE_URL || env.VITE_SITE_URL || DEFAULT_SITE_URL
-        ),
+        siteUrl,
         mode === 'production'
           ? process.env.SEO_PRODUCT_API_URL || env.SEO_PRODUCT_API_URL
           : undefined

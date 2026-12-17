@@ -3,6 +3,7 @@ import { matchPath, useLocation } from 'react-router-dom';
 import {
   DEFAULT_SITE_URL,
   canonicalUrl,
+  getCanonicalPath,
   getPageSeo,
   getProductSeo,
   getSeoTags,
@@ -11,6 +12,7 @@ import {
 } from '@/config/seo.config';
 import type { Product } from '@/types/product';
 
+// vite.config.ts always sets VITE_SITE_URL (from the env or the repository).
 const siteUrl = resolveSiteUrl(
   import.meta.env.VITE_SITE_URL || DEFAULT_SITE_URL
 );
@@ -57,10 +59,7 @@ export const RouteSeo = () => {
   const { pathname } = useLocation();
   const path = normalizeSeoPath(pathname);
   if (matchPath('/products/:id', path)) return null;
-  const canonicalPath = ['/sales', '/products', '/categories'].includes(path)
-    ? '/catalog'
-    : path;
-  return <PageSeo page={getPageSeo(path)} path={canonicalPath} />;
+  return <PageSeo page={getPageSeo(path)} path={getCanonicalPath(path)} />;
 };
 
 export const ProductSeo = ({

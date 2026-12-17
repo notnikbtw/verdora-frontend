@@ -1,4 +1,13 @@
 export const DEFAULT_SITE_URL = 'https://notnikbtw.github.io/verdora-frontend/';
+
+export const getDefaultSiteUrl = (githubRepository?: string) => {
+  const [owner, repo] = githubRepository?.split('/') ?? [];
+  if (!owner || !repo) return DEFAULT_SITE_URL;
+  const host = `${owner.toLowerCase()}.github.io`;
+  return repo.toLowerCase() === host
+    ? `https://${host}/`
+    : `https://${host}/${repo}/`;
+};
 const COVER_ALT = 'Verdora Flower Shop - a collection of potted plants';
 
 type Page = {
@@ -93,12 +102,17 @@ export const resolveSiteUrl = (value: string) => {
   return url.href.replace(/\/+$/, '') + '/';
 };
 
+const CATALOG_ALIASES = new Set(['/sales', '/products', '/categories']);
+
+export const getCanonicalPath = (pathname: string) => {
+  const path = normalizeSeoPath(pathname);
+  return CATALOG_ALIASES.has(path) ? '/catalog' : path;
+};
+
 export const getPageSeo = (pathname: string): Page => {
   const path = normalizeSeoPath(pathname);
-  const page = PUBLIC_PAGES[path];
+  const page = PUBLIC_PAGES[getCanonicalPath(path)];
   if (page) return page;
-  if (['/sales', '/products', '/categories'].includes(path))
-    return PUBLIC_PAGES['/catalog'];
   const title =
     privateTitles.get(path) ??
     (/^\/orders\/[^/]+$/.test(path) ? 'Order details' : 'Page not found');

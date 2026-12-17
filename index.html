@@ -13,7 +13,7 @@
     <script type="text/javascript">
       (function(l) {
         if (l.search[1] === '/') {
-          var decoded = l.search.slice(1).split('&').map(function(s) { 
+          var decoded = l.search.slice(1).split('&').map(function(s) {
             return s.replace(/~and~/g, '&');
           }).join('?');
           window.history.replaceState(null, null,
@@ -21,6 +21,15 @@
           );
         }
       }(window.location));
+    </script>
+    <script type="text/javascript">
+      (function(l, base) {
+        if (l.pathname.length > base.length && /\/$/.test(l.pathname)) {
+          window.history.replaceState(window.history.state, '',
+            l.pathname.replace(/\/+$/, '') + l.search + l.hash
+          );
+        }
+      }(window.location, '%BASE_URL%'));
     </script>
   </head>
   <body>

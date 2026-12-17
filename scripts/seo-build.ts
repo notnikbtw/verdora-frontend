@@ -52,13 +52,45 @@ const isProduct = (value: unknown): value is Product => {
 
 const CATALOG_REQUEST_TIMEOUT_MS = 30_000;
 const CATALOG_PAGE_LIMIT = 100;
+// The backend sleeps when idle and can take about a minute to wake, so a
+// failed request is retried before the page is given up on.
+const CATALOG_ATTEMPTS = 4;
+const CATALOG_RETRY_DELAY_MS = 10_000;
+
+const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : 'catalog unavailable';
 
+const fetchCatalogPage = async (apiUrl: string, page: number) => {
+  const url = new URL(`${apiUrl.replace(/\/+$/, '')}/products`);
+  url.search = new URLSearchParams({
+    page: String(page),
+    size: '100',
+    sort: 'id,asc',
+  }).toString();
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(CATALOG_REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`Catalog HTTP ${response.status}`);
+      return (await response.json()) as {
+        data?: { content?: unknown; totalPages?: number };
+      };
+    } catch (error) {
+      if (attempt >= CATALOG_ATTEMPTS) throw error;
+      console.warn(
+        `[verdora-seo] catalog page ${page + 1}, attempt ${attempt} failed (${errorMessage(error)}); retrying`
+      );
+      await sleep(CATALOG_RETRY_DELAY_MS);
+    }
+  }
+};
+
 // Fetch the public catalog page by page in a stable order. Each request has its
-// own timeout (the backend may be cold-starting), and products from pages that
-// loaded before a failure are kept.
+// own timeout and retries, and products from pages that loaded before a
+// failure are kept.
 const loadProducts = async (apiUrl: string) => {
   const products = new Map<number, Product>();
   const result = (warning?: string) => ({
@@ -67,19 +99,7 @@ const loadProducts = async (apiUrl: string) => {
   });
   for (let page = 0; page < CATALOG_PAGE_LIMIT; page++) {
     try {
-      const url = new URL(`${apiUrl.replace(/\/+$/, '')}/products`);
-      url.search = new URLSearchParams({
-        page: String(page),
-        size: '100',
-        sort: 'id,asc',
-      }).toString();
-      const response = await fetch(url, {
-        signal: AbortSignal.timeout(CATALOG_REQUEST_TIMEOUT_MS),
-      });
-      if (!response.ok) throw new Error(`Catalog HTTP ${response.status}`);
-      const { data } = (await response.json()) as {
-        data?: { content?: unknown; totalPages?: number };
-      };
+      const { data } = await fetchCatalogPage(apiUrl, page);
       if (
         !Array.isArray(data?.content) ||
         typeof data.totalPages !== 'number' ||
@@ -125,6 +145,15 @@ export const seoPlugin = (siteUrl: string, productApiUrl?: string): Plugin => {
       const pages = new Map(Object.entries(PUBLIC_PAGES));
       if (productApiUrl) {
         const { products, warning } = await loadProducts(productApiUrl);
+        // Publishing without products would turn every indexed product URL
+        // into a 404 and drop it from the sitemap; fail so the previous
+        // deployment stays live instead.
+        if (products.length === 0 && warning) {
+          throw new Error(
+            `No products loaded from ${productApiUrl}: ${warning}. ` +
+              'Not publishing a site without product pages; re-run the deployment once the API is up.'
+          );
+        }
         for (const product of products) {
           pages.set(`/products/${product.productId}`, getProductSeo(product));
         }
