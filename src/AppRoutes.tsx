@@ -79,22 +79,8 @@ const AppRoutes = () => (
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/forgot-password"
-          element={
-            <ProtectedRoute requireAuth={false}>
-              <ForgotPassword />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/reset-password"
-          element={
-            <ProtectedRoute requireAuth={false}>
-              <ResetPassword />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/cart" element={<Cart />} />
         <Route
           path="/favourites"

@@ -32,6 +32,8 @@ const Register = () => {
     formState: { errors: formErrors },
     watch,
     setValue,
+    getValues,
+    trigger,
   } = useRegisterForm();
 
   const accepted = watch('acceptedTerms');
@@ -124,9 +126,10 @@ const Register = () => {
             label="Password"
             placeholder="********"
             value={watch('password')}
-            onChange={value =>
-              setValue('password', value, { shouldValidate: true })
-            }
+            onChange={value => {
+              setValue('password', value, { shouldValidate: true });
+              if (getValues('confirmPassword')) void trigger('confirmPassword');
+            }}
             error={formErrors.password?.message}
             leftIcon={<LockKeyhole aria-hidden="true" className="size-4" />}
           />

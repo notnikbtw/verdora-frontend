@@ -20,7 +20,7 @@ const ResetPassword = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
-  const { loading } = useAppSelector(state => state.auth);
+  const { loading, user } = useAppSelector(state => state.auth);
   const [success, setSuccess] = useState(false);
   const canSubmit = useMemo(() => rateLimit(2000), []);
 
@@ -29,6 +29,8 @@ const ResetPassword = () => {
     formState: { errors: formErrors },
     watch,
     setValue,
+    getValues,
+    trigger,
   } = useResetPasswordForm();
 
   useEffect(() => {
@@ -57,18 +59,23 @@ const ResetPassword = () => {
       title={success ? 'Password reset' : 'New password'}
       subtitle={
         success
-          ? 'Your new password was saved. You can now log in.'
+          ? user
+            ? 'Your new password was saved.'
+            : 'Your new password was saved. You can now log in.'
           : 'Choose a new password that you have not used before.'
       }
       continueWithGoogle={false}
-      footerText="Remember password?"
-      footerLinkText="Log in"
-      footerLink="/login"
+      footerText={user ? 'Changed your mind?' : 'Remember password?'}
+      footerLinkText={user ? 'Back to profile' : 'Log in'}
+      footerLink={user ? '/profile' : '/login'}
     >
       {success ? (
         <div className="flex flex-col items-center gap-4">
-          <Button type="button" onClick={() => navigate('/login')}>
-            Log in with new password
+          <Button
+            type="button"
+            onClick={() => navigate(user ? '/profile' : '/login')}
+          >
+            {user ? 'Back to profile' : 'Log in with new password'}
           </Button>
         </div>
       ) : (
@@ -89,9 +96,14 @@ const ResetPassword = () => {
               label="New password"
               placeholder="********"
               value={watch('password')}
-              onChange={value =>
-                setValue('password', value, { shouldValidate: true })
-              }
+              onChange={value => {
+                setValue('password', value, { shouldValidate: true });
+                // Confirm Password is only checked when it changes, so re-check it
+                // here too; otherwise its "don't match" error stays after the
+                // passwords are made equal by editing this field.
+                if (getValues('confirmPassword'))
+                  void trigger('confirmPassword');
+              }}
               error={formErrors.password?.message}
               leftIcon={<LockKeyhole aria-hidden="true" className="size-4" />}
             />
