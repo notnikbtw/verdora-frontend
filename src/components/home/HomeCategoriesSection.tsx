@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { usePaginatedCategories } from '@api/category/category.hooks';
+import { INLINE_NETWORK_ERROR_META } from '@/utils/error.utils';
 import CategoryCarouselSection from '@components/common/section/CategoryCarouselSection';
 
 const HomeCategoriesSection = () => {
@@ -12,7 +13,7 @@ const HomeCategoriesSection = () => {
     fetchNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-  } = usePaginatedCategories();
+  } = usePaginatedCategories(INLINE_NETWORK_ERROR_META);
   const categories = useMemo(
     () => [
       ...new Map(

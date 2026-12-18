@@ -63,12 +63,13 @@ const AdminCategoriesPage = () => {
     watch: watchCreate,
     setValue: setCreateValue,
     reset: resetCreate,
+    duplicateNameError: createDuplicateError,
   } = useAdminCategoryForm();
 
   const canSubmit = useMemo(() => rateLimit(2000), []);
 
   const handleCreate = (data: AdminCategotyFormData) => {
-    if (!canSubmit()) return;
+    if (createDuplicateError || !canSubmit()) return;
 
     createMutation.mutate(
       { name: data.category, imageUrl: data.imageUrl || undefined },
@@ -251,7 +252,11 @@ const AdminCategoriesPage = () => {
         cancelText="Cancel"
         submitText="Create"
         onSubmit={handleCreateSubmit(handleCreate)}
-        submitDisabled={!isCreateValid || createMutation.isPending}
+        submitDisabled={
+          !isCreateValid ||
+          Boolean(createDuplicateError) ||
+          createMutation.isPending
+        }
         autoCloseOnSubmit={false}
         loading={createMutation.isPending}
       >
@@ -265,7 +270,7 @@ const AdminCategoriesPage = () => {
             onChange={value =>
               setCreateValue('category', value, { shouldValidate: true })
             }
-            error={createFormErrors.category?.message}
+            error={createFormErrors.category?.message ?? createDuplicateError}
           />
           <TextField
             type="text"

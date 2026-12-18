@@ -15,13 +15,13 @@ import { focusFirstInvalidField, notifyFormError } from '@/utils/form.utils';
 
 const ForgotPassword = () => {
   const dispatch = useAppDispatch();
-  const { loading } = useAppSelector(state => state.auth);
+  const { loading, user } = useAppSelector(state => state.auth);
   const {
     handleSubmit,
     formState: { errors: formErrors },
     watch,
     setValue,
-  } = useForgotPasswordForm();
+  } = useForgotPasswordForm(user?.email);
   const [send, setSend] = useState(false);
   const canSubmit = useMemo(() => rateLimit(2000), []);
 
@@ -56,9 +56,9 @@ const ForgotPassword = () => {
           : 'Enter the email associated with your account.'
       }
       continueWithGoogle={false}
-      footerText="Remember password?"
-      footerLinkText="Log in"
-      footerLink="/login"
+      footerText={user ? 'Changed your mind?' : 'Remember password?'}
+      footerLinkText={user ? 'Back to profile' : 'Log in'}
+      footerLink={user ? '/profile' : '/login'}
     >
       <form
         id="forgot-password-form"

@@ -29,6 +29,12 @@ import DeliveryMethodSelector from '@components/checkout/DeliveryMethodSelector'
 import DeliveryAddressForm from '@components/checkout/DeliveryAddressForm';
 import PickupLocationSelector from '@components/checkout/PickupLocationSelector';
 
+const CONTACT_FIELDS = [
+  'name',
+  'email',
+  'phone',
+] as const satisfies (keyof CheckoutFormData)[];
+
 const Checkout = () => {
   const navigate = useNavigate();
   const {
@@ -101,9 +107,11 @@ const Checkout = () => {
         setValue('email', currentUser.email, { shouldValidate: true });
       if (currentUser.phone && !getValues('phone'))
         setValue('phone', currentUser.phone, { shouldValidate: true });
+      const missing = CONTACT_FIELDS.filter(field => !getValues(field));
+      if (missing.length > 0) void trigger(missing);
       isPreFilledRef.current = true;
     }
-  }, [currentUser, setValue, getValues]);
+  }, [currentUser, setValue, getValues, trigger]);
 
   const items = cart?.items || [];
   const totalPrice = quote?.totalPrice ?? cart?.totalPrice ?? 0;
@@ -246,6 +254,7 @@ const Checkout = () => {
                         onChange={val =>
                           setValue('name', val, { shouldValidate: true })
                         }
+                        onBlur={() => void trigger('name')}
                         error={formErrors.name?.message}
                         leftIcon={<User className="size-4" />}
                       />
@@ -262,6 +271,7 @@ const Checkout = () => {
                       onChange={val =>
                         setValue('email', val, { shouldValidate: true })
                       }
+                      onBlur={() => void trigger('email')}
                       error={formErrors.email?.message}
                       leftIcon={<Mail className="size-4" />}
                     />
@@ -277,6 +287,7 @@ const Checkout = () => {
                       onChange={val =>
                         setValue('phone', val, { shouldValidate: true })
                       }
+                      onBlur={() => void trigger('phone')}
                       error={formErrors.phone?.message}
                       leftIcon={<Phone className="size-4" />}
                     />

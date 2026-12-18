@@ -154,7 +154,7 @@ const ContentCarousel = <T,>({
   }, [api, items.length, autoplay.reducedMotion]);
 
   const scroll = (direction: 'previous' | 'next') => {
-    autoplay.setPaused(true);
+    autoplay.pause();
     pendingAdvance.current = null;
     if (!api) return;
     if (direction === 'previous') {
@@ -180,7 +180,9 @@ const ContentCarousel = <T,>({
           if (event.pointerType === 'mouse') autoplay.setHovered(true);
         }}
         onPointerLeave={() => autoplay.setHovered(false)}
-        onFocusCapture={() => autoplay.setFocused(true)}
+        onFocusCapture={event => {
+          if (event.target.matches(':focus-visible')) autoplay.setFocused(true);
+        }}
         onBlurCapture={event => {
           if (!event.currentTarget.contains(event.relatedTarget))
             autoplay.setFocused(false);
@@ -190,6 +192,7 @@ const ContentCarousel = <T,>({
           setApi={setApi}
           opts={{ align: 'center', loop: !hasMore, containScroll: 'keepSnaps' }}
           onKeyDownCapture={event => {
+            autoplay.setFocused(true);
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
               event.preventDefault();
               scroll(event.key === 'ArrowLeft' ? 'previous' : 'next');

@@ -50,6 +50,7 @@ import {
   Pencil,
   RefreshCw,
   Loader2,
+  X,
 } from 'lucide-react';
 import {
   DashboardMetricCard,
@@ -61,6 +62,7 @@ import { EmptySection } from '@components/common/section/EmptySection';
 import { PaginationComponent } from '@components/common/pagination/Pagination';
 
 const PAGE_SIZE = 12;
+const DEFAULT_DATE_SORT: OrderDateSort = 'createdAt,desc';
 type OrderRef = Pick<Order, 'orderId' | 'status'>;
 
 const OrderManagement = () => {
@@ -70,7 +72,14 @@ const OrderManagement = () => {
     setPage(nextPage);
   };
   const [statusFilter, setStatusFilter] = useState<OrderStatus | undefined>();
-  const [dateSort, setDateSort] = useState<OrderDateSort>('createdAt,desc');
+  const [dateSort, setDateSort] = useState<OrderDateSort>(DEFAULT_DATE_SORT);
+  const hasActiveFilters =
+    statusFilter !== undefined || dateSort !== DEFAULT_DATE_SORT;
+  const clearFilters = () => {
+    setStatusFilter(undefined);
+    setDateSort(DEFAULT_DATE_SORT);
+    setPage(0);
+  };
   const {
     data: ordersPage,
     isLoading: ordersLoading,
@@ -223,7 +232,7 @@ const OrderManagement = () => {
                 orders
               </CardDescription>
             </div>
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <div className="min-w-0 space-y-1.5">
                 <label
                   htmlFor="order-status-filter"
@@ -275,6 +284,16 @@ const OrderManagement = () => {
                   ))}
                 </select>
               </div>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={clearFilters}
+                disabled={!hasActiveFilters}
+                className="min-h-11 cursor-pointer text-muted-foreground hover:text-destructive"
+              >
+                <X className="size-4" aria-hidden="true" />
+                Clear filters
+              </Button>
             </div>
           </div>
         </CardHeader>
@@ -313,6 +332,17 @@ const OrderManagement = () => {
               className="px-6 py-12"
               icon={
                 <Package className="size-8 text-primary" aria-hidden="true" />
+              }
+              action={
+                statusFilter && (
+                  <Button
+                    variant="outline"
+                    onClick={clearFilters}
+                    className="cursor-pointer"
+                  >
+                    Clear filters
+                  </Button>
+                )
               }
             />
           ) : (

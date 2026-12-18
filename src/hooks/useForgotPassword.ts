@@ -5,12 +5,12 @@ import { z } from 'zod';
 
 export type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 
-export const useForgotPasswordForm = () => {
+export const useForgotPasswordForm = (email = '') => {
   return useForm<ForgotPasswordFormData>({
     resolver: zodResolver(forgotPasswordSchema),
     mode: 'onChange',
     defaultValues: {
-      email: '',
+      email,
     },
   });
 };

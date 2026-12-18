@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -6,6 +7,8 @@ import {
   type RefObject,
 } from 'react';
 import type { CarouselApi } from '@components/ui/carousel';
+
+const RESUME_AFTER_DELAYS = 2;
 
 const subscribeMotion = (onChange: () => void) => {
   const query = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -28,7 +31,28 @@ export const useCarouselAutoplay = (
   useEffect(() => {
     advanceRef.current = advance;
   }, [advance]);
+  // Paused after a swipe or arrow key; resumes after RESUME_AFTER_DELAYS
+  // rotation delays without interaction.
   const [paused, setPaused] = useState(false);
+  const resumeTimerRef = useRef<number | null>(null);
+  const clearResumeTimer = useCallback(() => {
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+  }, []);
+  const scheduleResume = useCallback(() => {
+    clearResumeTimer();
+    resumeTimerRef.current = window.setTimeout(() => {
+      resumeTimerRef.current = null;
+      setPaused(false);
+    }, delay * RESUME_AFTER_DELAYS);
+  }, [clearResumeTimer, delay]);
+  const pause = useCallback(() => {
+    setPaused(true);
+    scheduleResume();
+  }, [scheduleResume]);
+  useEffect(() => clearResumeTimer, [clearResumeTimer]);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [inView, setInView] = useState(
@@ -58,12 +82,17 @@ export const useCarouselAutoplay = (
 
   useEffect(() => {
     if (!api) return;
-    const stopAfterDrag = () => setPaused(true);
-    api.on('pointerDown', stopAfterDrag);
-    return () => {
-      api.off('pointerDown', stopAfterDrag);
+    const holdWhileDragging = () => {
+      clearResumeTimer();
+      setPaused(true);
     };
-  }, [api]);
+    api.on('pointerDown', holdWhileDragging);
+    api.on('pointerUp', scheduleResume);
+    return () => {
+      api.off('pointerDown', holdWhileDragging);
+      api.off('pointerUp', scheduleResume);
+    };
+  }, [api, clearResumeTimer, scheduleResume]);
 
   const rotating =
     enabled &&
@@ -83,5 +112,5 @@ export const useCarouselAutoplay = (
     return () => window.clearInterval(timer);
   }, [api, rotating, delay]);
 
-  return { paused, setPaused, setHovered, setFocused, reducedMotion, rotating };
+  return { paused, pause, setHovered, setFocused, reducedMotion, rotating };
 };

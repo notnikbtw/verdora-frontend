@@ -41,6 +41,7 @@ export const nameSchema = z
 
 export const phoneNumberSchema = z
   .string()
+  .min(1, 'Phone number is required')
   .regex(/^\+[1-9]\d{7,14}$/, 'Invalid phone number format');
 
 export const termsSchema = z.boolean().refine(val => val === true, {

@@ -1,12 +1,14 @@
 import { useGetProducts } from '@api/product/product.hooks';
 import { useCategoriesByIds } from '@api/category/category.hooks';
 import ProductGridSection from '@components/common/section/ProductGridSection';
+import { INLINE_NETWORK_ERROR_META } from '@/utils/error.utils';
 
 const useHomeProducts = (discount?: boolean) => {
-  const query = useGetProducts({
-    size: 8,
-    ...(discount ? { discount: true } : {}),
-  });
+  const query = useGetProducts(
+    { size: 8, ...(discount ? { discount: true } : {}) },
+    true,
+    INLINE_NETWORK_ERROR_META
+  );
   const categoryIds =
     query.data?.content.map(product => product.categoryId) ?? [];
   const categories = useCategoriesByIds(categoryIds);
@@ -20,13 +22,18 @@ const useHomeProducts = (discount?: boolean) => {
 };
 
 export const HomeSalesSection = () => {
-  const { data, isLoading, categoryMap } = useHomeProducts(true);
+  const { data, isLoading, isFetching, isError, error, refetch, categoryMap } =
+    useHomeProducts(true);
   return (
     <ProductGridSection
       title="Sales"
       viewAllLink="/catalog?discount=true"
       products={data?.content}
       isLoading={isLoading}
+      isError={isError}
+      isRetrying={isError && isFetching}
+      error={error}
+      onRetry={() => void refetch()}
       limit={8}
       categoryMap={categoryMap}
       emptyTitle="No sales products found"
@@ -36,13 +43,18 @@ export const HomeSalesSection = () => {
 };
 
 export const HomeCatalogSection = () => {
-  const { data, isLoading, categoryMap } = useHomeProducts();
+  const { data, isLoading, isFetching, isError, error, refetch, categoryMap } =
+    useHomeProducts();
   return (
     <ProductGridSection
       title="Find your perfect plant"
       viewAllLink="/catalog"
       products={data?.content}
       isLoading={isLoading}
+      isError={isError}
+      isRetrying={isError && isFetching}
+      error={error}
+      onRetry={() => void refetch()}
       limit={8}
       categoryMap={categoryMap}
     />

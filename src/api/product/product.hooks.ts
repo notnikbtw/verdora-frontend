@@ -1,5 +1,10 @@
 import { productService } from '@api/product/product.service';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  type QueryMeta,
+} from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import type { ApiErrorResponse } from '@/types/api';
 import type { PaginatedData } from '@/types/pagination';
@@ -14,7 +19,8 @@ type ProductAxiosError = AxiosError<ApiErrorResponse>;
 
 export const useGetProducts = (
   params?: GetProductsPayload,
-  enabled: boolean = true
+  enabled: boolean = true,
+  meta?: QueryMeta
 ) => {
   return useQuery<PaginatedData<Product>, ProductAxiosError>({
     queryKey: ['products', params],
@@ -27,6 +33,7 @@ export const useGetProducts = (
         number: 0,
       },
     enabled,
+    meta,
   });
 };
 
