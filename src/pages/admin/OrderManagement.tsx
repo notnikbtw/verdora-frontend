@@ -40,6 +40,8 @@ import {
   ORDER_DATE_SORT_OPTIONS,
   type OrderDateSort,
 } from '@/config/orders.config';
+import { DATE_INPUT_DEBOUNCE_MS } from '@/config/report.config';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
   Package,
   Clock,
@@ -73,10 +75,26 @@ const OrderManagement = () => {
   };
   const [statusFilter, setStatusFilter] = useState<OrderStatus | undefined>();
   const [dateSort, setDateSort] = useState<OrderDateSort>(DEFAULT_DATE_SORT);
+  // Creation-date range as yyyy-mm-dd; either end may be left empty.
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  // Typing a year into a date input passes through valid dates like 0002-…,
+  // so only query once the user pauses.
+  const queryDateFrom = useDebouncedValue(dateFrom, DATE_INPUT_DEBOUNCE_MS);
+  const queryDateTo = useDebouncedValue(dateTo, DATE_INPUT_DEBOUNCE_MS);
+  const dateRangeError =
+    dateFrom && dateTo && dateFrom > dateTo
+      ? 'The From date must not be after the To date.'
+      : undefined;
+  const isDateFiltered = Boolean(dateFrom || dateTo);
   const hasActiveFilters =
-    statusFilter !== undefined || dateSort !== DEFAULT_DATE_SORT;
+    statusFilter !== undefined ||
+    isDateFiltered ||
+    dateSort !== DEFAULT_DATE_SORT;
   const clearFilters = () => {
     setStatusFilter(undefined);
+    setDateFrom('');
+    setDateTo('');
     setDateSort(DEFAULT_DATE_SORT);
     setPage(0);
   };
@@ -91,6 +109,13 @@ const OrderManagement = () => {
     size: PAGE_SIZE,
     sort: dateSort,
     status: statusFilter,
+    // An inverted range is not sent; the inputs show an error instead.
+    ...(dateRangeError
+      ? {}
+      : {
+          dateFrom: queryDateFrom || undefined,
+          dateTo: queryDateTo || undefined,
+        }),
   });
   const apiOrders = ordersPage?.content ?? [];
   const total = useAdminOrders({ page: 0, size: 1 });
@@ -232,7 +257,7 @@ const OrderManagement = () => {
                 orders
               </CardDescription>
             </div>
-            <div className="grid min-w-0 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
               <div className="min-w-0 space-y-1.5">
                 <label
                   htmlFor="order-status-filter"
@@ -263,10 +288,53 @@ const OrderManagement = () => {
               </div>
               <div className="min-w-0 space-y-1.5">
                 <label
+                  htmlFor="order-date-from"
+                  className="text-sm font-medium"
+                >
+                  Created from
+                </label>
+                <input
+                  id="order-date-from"
+                  type="date"
+                  value={dateFrom}
+                  max={dateTo || undefined}
+                  aria-invalid={Boolean(dateRangeError)}
+                  aria-describedby={
+                    dateRangeError ? 'order-date-range-error' : undefined
+                  }
+                  onChange={event => {
+                    setDateFrom(event.target.value);
+                    setPage(0);
+                  }}
+                  className="min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm aria-invalid:border-destructive"
+                />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <label htmlFor="order-date-to" className="text-sm font-medium">
+                  Created to
+                </label>
+                <input
+                  id="order-date-to"
+                  type="date"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  aria-invalid={Boolean(dateRangeError)}
+                  aria-describedby={
+                    dateRangeError ? 'order-date-range-error' : undefined
+                  }
+                  onChange={event => {
+                    setDateTo(event.target.value);
+                    setPage(0);
+                  }}
+                  className="min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm aria-invalid:border-destructive"
+                />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <label
                   htmlFor="order-date-sort"
                   className="text-sm font-medium"
                 >
-                  Creation date
+                  Sort
                 </label>
                 <select
                   id="order-date-sort"
@@ -294,6 +362,15 @@ const OrderManagement = () => {
                 <X className="size-4" aria-hidden="true" />
                 Clear filters
               </Button>
+              {dateRangeError && (
+                <p
+                  id="order-date-range-error"
+                  role="alert"
+                  className="text-sm text-destructive sm:col-span-2 lg:col-span-5"
+                >
+                  {dateRangeError}
+                </p>
+              )}
             </div>
           </div>
         </CardHeader>
@@ -325,8 +402,8 @@ const OrderManagement = () => {
             <EmptySection
               title="No orders found"
               description={
-                statusFilter
-                  ? 'No orders match the selected status. Choose another status or All statuses.'
+                statusFilter || isDateFiltered
+                  ? 'No orders match the selected filters. Change the status or dates, or clear the filters.'
                   : 'There are no customer orders recorded in the system yet.'
               }
               className="px-6 py-12"
@@ -334,7 +411,7 @@ const OrderManagement = () => {
                 <Package className="size-8 text-primary" aria-hidden="true" />
               }
               action={
-                statusFilter && (
+                (statusFilter || isDateFiltered) && (
                   <Button
                     variant="outline"
                     onClick={clearFilters}
