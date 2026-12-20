@@ -14,9 +14,6 @@ const HomeProductOfTheDay = lazy(
 const HomeInteriorSection = lazy(
   () => import('@components/home/HomeInteriorSection')
 );
-const HomeReviewsSection = lazy(
-  () => import('@components/home/HomeReviewsSection')
-);
 const HomeSalesSection = lazy(() =>
   import('@components/home/HomeProductSections').then(module => ({
     default: module.HomeSalesSection,
@@ -126,9 +123,6 @@ const Home = () => (
         placeholderClassName="min-h-[160rem] sm:min-h-[80rem] lg:min-h-[45rem]"
       >
         <HomeCatalogSection />
-      </DeferredSection>
-      <DeferredSection label="Our reviews" placeholderClassName="min-h-[24rem]">
-        <HomeReviewsSection />
       </DeferredSection>
     </div>
   </LayoutPage>
