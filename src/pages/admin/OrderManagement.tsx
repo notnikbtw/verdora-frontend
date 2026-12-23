@@ -40,8 +40,7 @@ import {
   ORDER_DATE_SORT_OPTIONS,
   type OrderDateSort,
 } from '@/config/orders.config';
-import { DATE_INPUT_DEBOUNCE_MS } from '@/config/report.config';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useAppliedDateRange } from '@/hooks/useAppliedDateRange';
 import {
   Package,
   Clock,
@@ -53,6 +52,7 @@ import {
   RefreshCw,
   Loader2,
   X,
+  CalendarX,
 } from 'lucide-react';
 import {
   DashboardMetricCard,
@@ -78,14 +78,10 @@ const OrderManagement = () => {
   // Creation-date range as yyyy-mm-dd; either end may be left empty.
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  // Typing a year into a date input passes through valid dates like 0002-…,
-  // so only query once the user pauses.
-  const queryDateFrom = useDebouncedValue(dateFrom, DATE_INPUT_DEBOUNCE_MS);
-  const queryDateTo = useDebouncedValue(dateTo, DATE_INPUT_DEBOUNCE_MS);
-  const dateRangeError =
-    dateFrom && dateTo && dateFrom > dateTo
-      ? 'The From date must not be after the To date.'
-      : undefined;
+  const { error: dateRangeError, applied: appliedRange } = useAppliedDateRange(
+    dateFrom,
+    dateTo
+  );
   const isDateFiltered = Boolean(dateFrom || dateTo);
   const hasActiveFilters =
     statusFilter !== undefined ||
@@ -109,13 +105,8 @@ const OrderManagement = () => {
     size: PAGE_SIZE,
     sort: dateSort,
     status: statusFilter,
-    // An inverted range is not sent; the inputs show an error instead.
-    ...(dateRangeError
-      ? {}
-      : {
-          dateFrom: queryDateFrom || undefined,
-          dateTo: queryDateTo || undefined,
-        }),
+    dateFrom: appliedRange.from || undefined,
+    dateTo: appliedRange.to || undefined,
   });
   const apiOrders = ordersPage?.content ?? [];
   const total = useAdminOrders({ page: 0, size: 1 });
@@ -253,8 +244,14 @@ const OrderManagement = () => {
             <div>
               <CardTitle className="text-base">Order Records</CardTitle>
               <CardDescription className="text-xs mt-0.5">
-                Showing {apiOrders.length} of {ordersPage?.totalElements ?? 0}{' '}
-                orders
+                {dateRangeError ? (
+                  'Fix the date range to see orders'
+                ) : (
+                  <>
+                    Showing {apiOrders.length} of{' '}
+                    {ordersPage?.totalElements ?? 0} orders
+                  </>
+                )}
               </CardDescription>
             </div>
             <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
@@ -375,7 +372,21 @@ const OrderManagement = () => {
           </div>
         </CardHeader>
         <CardContent className="p-0 overflow-x-auto">
-          {ordersLoading ? (
+          {dateRangeError ? (
+            // The last valid range's rows would read as matching the dates on
+            // screen, so show no orders until the range is fixed
+            <EmptySection
+              title="Invalid date range"
+              description="The From date is after the To date. Change one of the dates to see orders."
+              className="px-6 py-12"
+              icon={
+                <CalendarX
+                  className="size-8 text-destructive"
+                  aria-hidden="true"
+                />
+              }
+            />
+          ) : ordersLoading ? (
             <div
               className="space-y-4 p-6"
               role="status"
