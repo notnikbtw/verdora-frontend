@@ -40,6 +40,7 @@ import {
   ORDER_DATE_SORT_OPTIONS,
   type OrderDateSort,
 } from '@/config/orders.config';
+import { useAppliedDateRange } from '@/hooks/useAppliedDateRange';
 import {
   Package,
   Clock,
@@ -51,6 +52,7 @@ import {
   RefreshCw,
   Loader2,
   X,
+  CalendarX,
 } from 'lucide-react';
 import {
   DashboardMetricCard,
@@ -73,10 +75,22 @@ const OrderManagement = () => {
   };
   const [statusFilter, setStatusFilter] = useState<OrderStatus | undefined>();
   const [dateSort, setDateSort] = useState<OrderDateSort>(DEFAULT_DATE_SORT);
+  // Creation-date range as yyyy-mm-dd; either end may be left empty.
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const { error: dateRangeError, applied: appliedRange } = useAppliedDateRange(
+    dateFrom,
+    dateTo
+  );
+  const isDateFiltered = Boolean(dateFrom || dateTo);
   const hasActiveFilters =
-    statusFilter !== undefined || dateSort !== DEFAULT_DATE_SORT;
+    statusFilter !== undefined ||
+    isDateFiltered ||
+    dateSort !== DEFAULT_DATE_SORT;
   const clearFilters = () => {
     setStatusFilter(undefined);
+    setDateFrom('');
+    setDateTo('');
     setDateSort(DEFAULT_DATE_SORT);
     setPage(0);
   };
@@ -91,6 +105,8 @@ const OrderManagement = () => {
     size: PAGE_SIZE,
     sort: dateSort,
     status: statusFilter,
+    dateFrom: appliedRange.from || undefined,
+    dateTo: appliedRange.to || undefined,
   });
   const apiOrders = ordersPage?.content ?? [];
   const total = useAdminOrders({ page: 0, size: 1 });
@@ -228,11 +244,17 @@ const OrderManagement = () => {
             <div>
               <CardTitle className="text-base">Order Records</CardTitle>
               <CardDescription className="text-xs mt-0.5">
-                Showing {apiOrders.length} of {ordersPage?.totalElements ?? 0}{' '}
-                orders
+                {dateRangeError ? (
+                  'Fix the date range to see orders'
+                ) : (
+                  <>
+                    Showing {apiOrders.length} of{' '}
+                    {ordersPage?.totalElements ?? 0} orders
+                  </>
+                )}
               </CardDescription>
             </div>
-            <div className="grid min-w-0 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
               <div className="min-w-0 space-y-1.5">
                 <label
                   htmlFor="order-status-filter"
@@ -263,10 +285,53 @@ const OrderManagement = () => {
               </div>
               <div className="min-w-0 space-y-1.5">
                 <label
+                  htmlFor="order-date-from"
+                  className="text-sm font-medium"
+                >
+                  Created from
+                </label>
+                <input
+                  id="order-date-from"
+                  type="date"
+                  value={dateFrom}
+                  max={dateTo || undefined}
+                  aria-invalid={Boolean(dateRangeError)}
+                  aria-describedby={
+                    dateRangeError ? 'order-date-range-error' : undefined
+                  }
+                  onChange={event => {
+                    setDateFrom(event.target.value);
+                    setPage(0);
+                  }}
+                  className="min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm aria-invalid:border-destructive"
+                />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <label htmlFor="order-date-to" className="text-sm font-medium">
+                  Created to
+                </label>
+                <input
+                  id="order-date-to"
+                  type="date"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  aria-invalid={Boolean(dateRangeError)}
+                  aria-describedby={
+                    dateRangeError ? 'order-date-range-error' : undefined
+                  }
+                  onChange={event => {
+                    setDateTo(event.target.value);
+                    setPage(0);
+                  }}
+                  className="min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm aria-invalid:border-destructive"
+                />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <label
                   htmlFor="order-date-sort"
                   className="text-sm font-medium"
                 >
-                  Creation date
+                  Sort
                 </label>
                 <select
                   id="order-date-sort"
@@ -294,11 +359,34 @@ const OrderManagement = () => {
                 <X className="size-4" aria-hidden="true" />
                 Clear filters
               </Button>
+              {dateRangeError && (
+                <p
+                  id="order-date-range-error"
+                  role="alert"
+                  className="text-sm text-destructive sm:col-span-2 lg:col-span-5"
+                >
+                  {dateRangeError}
+                </p>
+              )}
             </div>
           </div>
         </CardHeader>
         <CardContent className="p-0 overflow-x-auto">
-          {ordersLoading ? (
+          {dateRangeError ? (
+            // The last valid range's rows would read as matching the dates on
+            // screen, so show no orders until the range is fixed
+            <EmptySection
+              title="Invalid date range"
+              description="The From date is after the To date. Change one of the dates to see orders."
+              className="px-6 py-12"
+              icon={
+                <CalendarX
+                  className="size-8 text-destructive"
+                  aria-hidden="true"
+                />
+              }
+            />
+          ) : ordersLoading ? (
             <div
               className="space-y-4 p-6"
               role="status"
@@ -325,8 +413,8 @@ const OrderManagement = () => {
             <EmptySection
               title="No orders found"
               description={
-                statusFilter
-                  ? 'No orders match the selected status. Choose another status or All statuses.'
+                statusFilter || isDateFiltered
+                  ? 'No orders match the selected filters. Change the status or dates, or clear the filters.'
                   : 'There are no customer orders recorded in the system yet.'
               }
               className="px-6 py-12"
@@ -334,7 +422,7 @@ const OrderManagement = () => {
                 <Package className="size-8 text-primary" aria-hidden="true" />
               }
               action={
-                statusFilter && (
+                (statusFilter || isDateFiltered) && (
                   <Button
                     variant="outline"
                     onClick={clearFilters}
