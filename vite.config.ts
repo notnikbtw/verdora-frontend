@@ -6,10 +6,7 @@ import { seoPlugin } from './scripts/seo-build.ts';
 import { getDefaultSiteUrl, resolveSiteUrl } from './src/config/seo.config.ts';
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), [
-    'VITE_SITE_URL',
-    'SEO_PRODUCT_API_URL',
-  ]);
+  const env = loadEnv(mode, process.cwd(), ['VITE_SITE_URL']);
   const repoName = process.env.GITHUB_REPOSITORY?.split('/')[1];
   const productionBase =
     process.env.VITE_BASE_PATH ||
@@ -32,16 +29,7 @@ export default defineConfig(({ mode }) => {
     define: {
       'import.meta.env.VITE_SITE_URL': JSON.stringify(siteUrl),
     },
-    plugins: [
-      react(),
-      tailwindcss(),
-      seoPlugin(
-        siteUrl,
-        mode === 'production'
-          ? process.env.SEO_PRODUCT_API_URL || env.SEO_PRODUCT_API_URL
-          : undefined
-      ),
-    ],
+    plugins: [react(), tailwindcss(), seoPlugin(siteUrl)],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, './src'),

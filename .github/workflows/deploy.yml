@@ -2,10 +2,6 @@ name: Deploy React App
 on:
   push:
     branches: [main]
-  # Rebuild nightly so product previews and sitemap.xml follow catalog changes
-  # made in the admin panel between deploys. Runs on the default branch
-  schedule:
-    - cron: '0 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -38,7 +34,6 @@ jobs:
         run: npm run build
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
-          SEO_PRODUCT_API_URL: ${{ secrets.VITE_API_URL }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
@@ -47,7 +42,7 @@ jobs:
           path: dist
 
   deploy:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: build
     permissions:
       pages: write
