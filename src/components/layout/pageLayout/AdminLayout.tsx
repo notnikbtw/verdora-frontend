@@ -6,7 +6,7 @@ import NoiseBackground from '@components/layout/pageComponents/NoiseBackground';
 
 const AdminLayout = ({ children }: { children: React.ReactNode }) => {
   return (
-    <SidebarProvider>
+    <SidebarProvider overlay>
       <MainSidebar />
       <SidebarInset className="min-w-0">
         <div className="relative flex min-h-screen flex-col page-background">

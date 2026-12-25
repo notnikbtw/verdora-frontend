@@ -51,7 +51,7 @@ const LayoutPage = ({ children }: { children: React.ReactNode }) => {
   };
 
   return (
-    <SidebarProvider defaultOpen={false}>
+    <SidebarProvider overlay>
       <MainSidebar />
       <SidebarInset className="min-w-0 bg-transparent">
         <div className="relative flex min-h-screen flex-col page-background">

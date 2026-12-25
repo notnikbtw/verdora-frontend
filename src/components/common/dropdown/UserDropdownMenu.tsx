@@ -32,7 +32,7 @@ const UserDropdownMenu = ({
   children,
 }: UserFooterProps) => {
   const { isOnline } = useNetworkStatus();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, isOverlay, setOpenMobile } = useSidebar();
   const { handleLogout, isLoggingOut } = useLogout();
 
   if (loading) {
@@ -85,7 +85,7 @@ const UserDropdownMenu = ({
         <DropdownMenuItems
           items={USER_MENU}
           onSelect={() => {
-            if (isMobile) setOpenMobile(false);
+            if (isOverlay) setOpenMobile(false);
           }}
         />
         <DropdownMenuSeparator />
