@@ -4,7 +4,8 @@ import { useMatch, useNavigate } from 'react-router-dom';
 import AdminLayout from '@components/layout/pageLayout/AdminLayout';
 import AdminSectionHeader from '@components/common/section/AdminSectionHeader';
 import { Button } from '@components/ui/button';
-import { Plus, RefreshCw } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import RefreshButton from '@components/admin/RefreshButton';
 import AlertComponent from '@components/common/dialog/AlertComponent';
 
 import ProductFilterBar from '@components/admin/products/ProductFilterBar';
@@ -168,17 +169,12 @@ const ProductManagement = () => {
         description="Monitor, search, filter, and manage products across your store catalog."
       >
         <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
-          <Button
-            variant="outline"
-            onClick={() => refetchProducts()}
-            disabled={isFetching}
-            className="cursor-pointer gap-2 w-full sm:w-auto"
-          >
-            <RefreshCw
-              className={`size-4 ${isFetching ? 'animate-spin' : ''}`}
-            />
-            Refresh
-          </Button>
+          <RefreshButton
+            onRefresh={() => refetchProducts({ throwOnError: true })}
+            isFetching={isFetching}
+            successMessage="Products updated"
+            className="w-full sm:w-auto"
+          />
           <Button
             onClick={openCreate}
             className="cursor-pointer gap-2 w-full sm:w-auto"

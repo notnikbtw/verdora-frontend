@@ -1,11 +1,10 @@
 import { scrollToTop } from '@/utils/scroll.utils';
 import { useMemo, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import RefreshButton from '@components/admin/RefreshButton';
 import { useDebounce } from 'use-debounce';
 import AdminLayout from '@components/layout/pageLayout/AdminLayout';
 import AdminSectionHeader from '@components/common/section/AdminSectionHeader';
 import AlertComponent from '@components/common/dialog/AlertComponent';
-import { Button } from '@components/ui/button';
 import DiscountFilterBar from '@components/admin/discounts/DiscountFilterBar';
 import DiscountFormDialog, {
   type DiscountFormMode,
@@ -161,18 +160,17 @@ const DiscountManagement = () => {
         countLabel="products"
         description="Review product discounts and end promotional offers."
       >
-        <Button
-          variant="outline"
-          onClick={() => {
-            refetch();
-            productOfTheDay.refetch();
-          }}
-          disabled={isFetching || productOfTheDay.isFetching}
-          className="cursor-pointer gap-2 w-full sm:w-auto"
-        >
-          <RefreshCw className={`size-4 ${isFetching ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
+        <RefreshButton
+          onRefresh={() =>
+            Promise.all([
+              refetch({ throwOnError: true }),
+              productOfTheDay.refetch({ throwOnError: true }),
+            ])
+          }
+          isFetching={isFetching || productOfTheDay.isFetching}
+          successMessage="Discounts updated"
+          className="w-full sm:w-auto"
+        />
       </AdminSectionHeader>
 
       <ProductOfTheDayCard />

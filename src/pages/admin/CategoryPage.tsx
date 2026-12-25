@@ -1,7 +1,8 @@
 import AdminLayout from '@components/layout/pageLayout/AdminLayout';
 import AdminSectionHeader from '@components/common/section/AdminSectionHeader';
 import { Button } from '@components/ui/button';
-import { FolderOpen, Plus, RefreshCw } from 'lucide-react';
+import { FolderOpen, Plus } from 'lucide-react';
+import RefreshButton from '@components/admin/RefreshButton';
 import { useMemo, useState } from 'react';
 import ErrorSection from '@components/common/section/ErrorSection';
 import { EmptySection } from '@components/common/section/EmptySection';
@@ -91,18 +92,11 @@ const AdminCategoriesPage = () => {
         description="Manage how products are organized in your catalog."
       >
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <Button
-            variant="outline"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-            className="gap-2"
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={`size-4 ${isFetching ? 'animate-spin' : ''}`}
-            />
-            Refresh
-          </Button>
+          <RefreshButton
+            onRefresh={() => refetch({ throwOnError: true })}
+            isFetching={isFetching}
+            successMessage="Categories updated"
+          />
           <Button
             onClick={() => {
               createMutation.reset();

@@ -7,7 +7,7 @@ import {
   DashboardMetricCard,
   DashboardMetricCardSkeleton,
 } from '@components/common/cards/DashboardMetricCard';
-import { Button } from '@components/ui/button';
+import RefreshButton from '@components/admin/RefreshButton';
 import { Input } from '@components/ui/input';
 import TableSkeleton from '@components/common/section/TableSkeleton';
 import EmptyIcon from '@components/common/section/EmptyIcon';
@@ -60,7 +60,6 @@ import {
   DollarSign,
   PackageCheck,
   PackageX,
-  RefreshCw,
 } from 'lucide-react';
 
 const ReportManagement = () => {
@@ -102,13 +101,13 @@ const ReportManagement = () => {
     revenue.isRefetching ||
     pending.isRefetching;
 
-  const refetchAll = () => {
-    // refetch() ignores `enabled`, so skip queries whose inputs are invalid.
-    purchased.refetch();
-    cancelled.refetch();
-    if (!revenueRangeError) revenue.refetch();
-    if (validPendingDays !== undefined) pending.refetch();
-  };
+  const refetchAll = () =>
+    Promise.all([
+      purchased.refetch({ throwOnError: true }),
+      cancelled.refetch({ throwOnError: true }),
+      !revenueRangeError && revenue.refetch({ throwOnError: true }),
+      validPendingDays !== undefined && pending.refetch({ throwOnError: true }),
+    ]);
 
   const metrics = useMemo(() => {
     const totalRevenue = revenue.data?.reduce((sum, r) => sum + r.revenue, 0);
@@ -137,17 +136,11 @@ const ReportManagement = () => {
         title="Reports & Analytics"
         description="Track revenue, best sellers, cancellations and overdue payments."
       >
-        <Button
-          variant="outline"
-          onClick={refetchAll}
-          disabled={isRefetching}
-          className="cursor-pointer gap-2"
-        >
-          <RefreshCw
-            className={`size-4 ${isRefetching ? 'animate-spin' : ''}`}
-          />
-          Refresh
-        </Button>
+        <RefreshButton
+          onRefresh={refetchAll}
+          isFetching={isRefetching}
+          successMessage="Reports updated"
+        />
       </AdminSectionHeader>
 
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">

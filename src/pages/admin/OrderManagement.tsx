@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import AdminLayout from '@components/layout/pageLayout/AdminLayout';
 import AdminSectionHeader from '@components/common/section/AdminSectionHeader';
+import RefreshButton from '@components/admin/RefreshButton';
 import { Button } from '@components/ui/button';
 import OrderStatusBadge from '@/components/common/badge/OrderStatusBadge';
 import {
@@ -49,7 +50,6 @@ import {
   XCircle,
   Eye,
   Pencil,
-  RefreshCw,
   Loader2,
   X,
   CalendarX,
@@ -203,21 +203,16 @@ const OrderManagement = () => {
         count={ordersPage?.totalElements}
         description="Monitor, process, and update customer orders across your catalog."
       >
-        <Button
-          variant="outline"
-          onClick={() =>
-            void queryClient.invalidateQueries({
-              queryKey: ['orders', 'admin'],
-            })
+        <RefreshButton
+          onRefresh={() =>
+            queryClient.refetchQueries(
+              { queryKey: ['orders', 'admin'], type: 'active' },
+              { throwOnError: true }
+            )
           }
-          disabled={isRefetching}
-          className="cursor-pointer gap-2"
-        >
-          <RefreshCw
-            className={`size-4 ${isRefetching ? 'animate-spin' : ''}`}
-          />
-          Refresh
-        </Button>
+          isFetching={isRefetching}
+          successMessage="Orders updated"
+        />
       </AdminSectionHeader>
 
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
