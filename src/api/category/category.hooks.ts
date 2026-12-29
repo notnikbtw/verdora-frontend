@@ -6,6 +6,7 @@ import {
   useQueryClient,
   type QueryMeta,
 } from '@tanstack/react-query';
+import { toast } from 'react-toastify';
 import { categoryService } from '@api/category/category.service';
 import type { AxiosError } from 'axios';
 import type { ApiErrorResponse } from '@/types/api';
@@ -56,8 +57,9 @@ export const useCreateCategory = () => {
 
   return useMutation<Category, CategoryAxiosError, CreateCategoryPayload>({
     mutationFn: data => categoryService.createCategory(data),
-    onSuccess: () => {
+    onSuccess: (_category, variables) => {
       queryClient.invalidateQueries({ queryKey: ['categories'] });
+      toast.success(`Category "${variables.name}" has been created`);
     },
   });
 };
@@ -67,11 +69,12 @@ export const useUpdateCategory = () => {
 
   return useMutation<Category, CategoryAxiosError, UpdateCategoryPayload>({
     mutationFn: data => categoryService.updateCategoty(data),
-    onSuccess: updatedCategory => {
+    onSuccess: (updatedCategory, variables) => {
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       queryClient.invalidateQueries({
         queryKey: ['categories', updatedCategory.categoryId],
       });
+      toast.success(`Category "${variables.name}" has been updated`);
     },
   });
 };
@@ -83,6 +86,7 @@ export const useDeleteCategory = () => {
     mutationFn: data => categoryService.deleteCategoty(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] });
+      toast.success('Category has been deleted');
     },
   });
 };
